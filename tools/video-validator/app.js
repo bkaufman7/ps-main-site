@@ -315,13 +315,46 @@ function evaluate(m, P) {
 
 /* ---------------- Processing queue ---------------- */
 let running = false;
-function addFiles(files) {
+const VIDEO_RE = /\.(mp4|mov|m4v|mxf|webm|mkv|avi|mpg|mpeg|ts)$/i;
+// entries: [{ file, path }] where path is the folder the file came from ('' for loose files)
+function addFiles(entries) {
   clearDemo();
-  for (const f of files) {
-    if (!/\.(mp4|mov|m4v|mxf|webm|mkv|avi|mpg|mpeg|ts)$/i.test(f.name) && !/^video\//.test(f.type)) continue;
-    items.push({ id: ++seq, file: f, m: { name: f.name, sizeBytes: f.size }, status: 'queued', progress: 0, stage: 'Queued' });
+  let added = 0, skipped = 0;
+  for (const { file: f, path } of entries) {
+    if (!VIDEO_RE.test(f.name) && !/^video\//.test(f.type)) { skipped++; continue; }
+    items.push({ id: ++seq, file: f, folder: path || '', m: { name: f.name, folder: path || '', sizeBytes: f.size }, status: 'queued', progress: 0, stage: 'Queued' });
+    added++;
+  }
+  if (skipped || entries.some(e => e.path)) {
+    $('#banner').innerHTML = `Added <b>${added}</b> video file${added === 1 ? '' : 's'}${skipped ? `, skipped <b>${skipped}</b> other file${skipped === 1 ? '' : 's'} (images, documents, etc.)` : ''}.`;
+    $('#banner').classList.add('on');
   }
   render(); pump();
+}
+const dirOf = p => { const i = (p || '').replace(/^\//, '').lastIndexOf('/'); return i > 0 ? p.replace(/^\//, '').slice(0, i) : ''; };
+// Walk dropped folders (Chrome/Edge/Firefox/Safari support webkitGetAsEntry), including subfolders.
+async function walkEntry(entry, out) {
+  if (entry.isFile) {
+    const file = await new Promise((res, rej) => entry.file(res, rej));
+    out.push({ file, path: dirOf(entry.fullPath) });
+  } else if (entry.isDirectory) {
+    const reader = entry.createReader();
+    for (;;) {
+      const batch = await new Promise((res, rej) => reader.readEntries(res, rej)); // returns at most ~100 per call
+      if (!batch.length) break;
+      for (const child of batch) await walkEntry(child, out);
+    }
+  }
+}
+async function filesFromDrop(dt) {
+  // Entries must be read synchronously inside the drop event, before any await.
+  const entries = [...(dt.items || [])].filter(i => i.kind === 'file').map(i => i.webkitGetAsEntry?.()).filter(Boolean);
+  if (!entries.length) return [...dt.files].map(file => ({ file, path: '' }));
+  const out = [];
+  drop.classList.add('over'); $('#dropText').textContent = 'Reading folders...';
+  try { for (const en of entries) await walkEntry(en, out); }
+  finally { drop.classList.remove('over'); $('#dropText').textContent = DROP_TEXT; }
+  return out;
 }
 async function pump() {
   if (running) return;
@@ -331,6 +364,7 @@ async function pump() {
     it.status = 'busy'; it.stage = 'Reading metadata'; render();
     try {
       it.m = await readMetadata(it.file);
+      it.m.folder = it.folder;
       render();
       try {
         it.m.deep = await runDeep(it, p => { it.progress = p; updateProgress(it); }, s => { it.stage = s; render(); });
@@ -394,6 +428,7 @@ function render() {
     return `<div class="card ${st} ${it.open ? 'open' : ''}" data-id="${it.id}">
       <div class="head" data-toggle="${it.id}">${thumb}
         <div><div class="fname">${esc(it.m.name)}${it.demo ? ' <span class="chip">Demo</span>' : ''}</div>
+          ${it.m.folder ? `<div class="facts">📁 ${esc(it.m.folder)}</div>` : ''}
           <div class="facts">${it.status === 'done' ? esc(factsLine(it.m)) : esc(it.stage)}</div>
           ${it.error ? `<div class="facts" style="color:var(--bad-ink)">${esc(it.error)}</div>` : ''}
           ${chips ? `<div class="chips">${chips}</div>` : ''}
@@ -419,11 +454,11 @@ function exportCsv() {
   const done = items.map(it => ({ it, r: resultOf(it) })).filter(x => x.r);
   if (!done.length) return;
   const labels = done[0].r.checks.map(c => c.label);
-  const head = ['File', 'Overall', 'Spec profile', 'Fails', 'Warnings', 'Size MB', 'Duration s', 'Container', 'Video codec', 'Width', 'Height', 'FPS', 'Video Mbps',
+  const head = ['File', 'Folder', 'Overall', 'Spec profile', 'Fails', 'Warnings', 'Size MB', 'Duration s', 'Container', 'Video codec', 'Width', 'Height', 'FPS', 'Video Mbps',
     'Audio codec', 'Channels', 'Sample rate', 'Loudness LKFS', 'True peak dBTP', ...labels.flatMap(l => [l + ' result', l + ' found']), 'Issues'];
   const rows = done.map(({ it, r }) => {
     const m = it.m, by = Object.fromEntries(r.checks.map(c => [c.label, c]));
-    return [m.name, r.overall.toUpperCase(), active.name, r.checks.filter(c => c.status === 'fail').length, r.checks.filter(c => c.status === 'warn').length,
+    return [m.name, m.folder || '', r.overall.toUpperCase(), active.name, r.checks.filter(c => c.status === 'fail').length, r.checks.filter(c => c.status === 'warn').length,
       f2(m.sizeBytes / 1048576), m.duration != null ? f2(m.duration) : '', m.container, m.v?.codec, m.v?.width, m.v?.height, m.v?.fps, m.v?.bitrate ? f2(m.v.bitrate / 1e6) : '',
       m.a?.codec, m.a?.channels, m.a?.sampleRate, m.deep?.loudness ?? '', m.deep?.truePeak ?? '',
       ...labels.flatMap(l => [by[l]?.status ?? '', by[l]?.actual ?? '']),
@@ -470,10 +505,14 @@ $('#btnDemo').addEventListener('click', async () => {
 const drop = $('#drop'), input = $('#file');
 drop.addEventListener('click', () => input.click());
 drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
-input.addEventListener('change', () => { addFiles([...input.files]); input.value = ''; });
+const DROP_TEXT = $('#dropText').textContent;
+input.addEventListener('change', () => { addFiles([...input.files].map(file => ({ file, path: '' }))); input.value = ''; });
+const folderInput = $('#folder');
+$('#pickFolder').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); folderInput.click(); });
+folderInput.addEventListener('change', () => { addFiles([...folderInput.files].map(file => ({ file, path: dirOf(file.webkitRelativePath) }))); folderInput.value = ''; });
 ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
-drop.addEventListener('drop', e => addFiles([...e.dataTransfer.files]));
+drop.addEventListener('drop', e => { filesFromDrop(e.dataTransfer).then(addFiles); });
 window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => e.preventDefault());
 $('#tiles').addEventListener('click', e => { const t = e.target.closest('[data-f]'); if (!t) return; filter = t.dataset.f === filter ? 'all' : t.dataset.f; render(); });

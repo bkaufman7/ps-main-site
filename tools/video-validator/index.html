@@ -135,9 +135,10 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
   </div>
 
   <div class="drop" id="drop" tabindex="0" role="button" aria-label="Add video files">
-    <b>Drop video files here, or click to choose</b>
-    <span class="muted small">MP4 or MOV. Any number of files; they are processed one at a time. Deep checks decode the whole file, so allow roughly 20 to 60 seconds per 30s spot.</span>
+    <b id="dropText">Drop video files or folders here, or click to choose files</b>
+    <span class="muted small">MP4 or MOV. Folders are searched through every subfolder and non-video files are skipped. <a href="#" id="pickFolder">Choose a folder instead</a>.<br>Any number of files; they are processed one at a time. Deep checks decode the whole file, so allow roughly 20 to 60 seconds per 30s spot.</span>
     <input type="file" id="file" accept="video/*,.mp4,.mov,.m4v" multiple hidden>
+    <input type="file" id="folder" webkitdirectory multiple hidden>
   </div>
   <div class="banner" id="banner"></div>
 
