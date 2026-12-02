@@ -548,7 +548,7 @@ function clearDemo() {
   $('#banner').classList.remove('on');
 }
 $('#btnDemo').addEventListener('click', async () => {
-  const { default: demo } = await import('./demo-data.js');
+  const { default: demo } = await import('./demo-data.js?v=' + (new URL(import.meta.url).searchParams.get('v') || ''));
   clearDemo();
   for (const m of demo) items.push({ id: ++seq, m: structuredClone(m), status: 'done', progress: 1, demo: true });
   $('#banner').innerHTML = '<b>Demo results.</b> These are real results from four sample files made to test the tool (one compliant, one built to fail nearly every check, one variable frame rate, one ProRes master). Switch the spec profile or edit thresholds to see results change. Dropping your own files clears the demo.';
