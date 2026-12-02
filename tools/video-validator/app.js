@@ -590,14 +590,17 @@ function renderProfiles() {
 }
 
 $('#profile').addEventListener('change', e => {
-  if (e.target.value === '__new') { active = { ...HULU, id: '__new', name: 'New publisher', source: '', notes: '' }; renderProfiles(); render(); $('#thresh').classList.add('on'); $('#newPub')?.focus(); return; }
+  if (e.target.value === '__new') { active = { ...HULU, id: '__new', name: 'New publisher', source: '', notes: '' }; renderProfiles(); render(); setSpecsOpen(true); $('#newPub')?.focus(); return; }
   selectProfile(e.target.value);
 });
 $('#tgrid').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; e.target.classList.remove('filled'); active[k] = e.target.value; render(); });
 $('#specSource').addEventListener('input', e => { active.source = e.target.value; });
 $('#specNotes').addEventListener('input', e => { active.notes = e.target.value; });
 $('#specPub').addEventListener('input', e => { if (e.target.id === 'newPub') active.name = e.target.value || 'New publisher'; });
-$('#btnThresh').addEventListener('click', () => $('#thresh').classList.toggle('on'));
+function setSpecsOpen(on) { $('#thresh').classList.toggle('on', on); $('#btnThresh').classList.toggle('primary', on); $('#btnThresh').textContent = on ? 'Close specs' : 'Specs'; }
+$('#btnThresh').addEventListener('click', () => setSpecsOpen(!$('#thresh').classList.contains('on')));
+$('#btnCloseSpecs').addEventListener('click', () => setSpecsOpen(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#thresh').classList.contains('on') && !e.target.closest?.('input')) setSpecsOpen(false); });
 $('#btnReset').addEventListener('click', () => { if (active.id === '__new') { active = { ...HULU, id: '__new', name: 'New publisher', source: '', notes: '' }; renderProfiles(); render(); } else selectProfile(active.id, false); specMsg(''); });
 
 function specMsg(t, kind = '') { const el = $('#specMsg'); el.textContent = t; el.className = 'small ' + kind; }
@@ -675,7 +678,7 @@ $('#importFile').addEventListener('change', async e => {
   if ('notes' in map) active.notes = map.notes;
   renderProfiles(); render();
   known.filter(k => SPEC_KEYS.includes(k)).forEach(k => document.querySelector(`#tgrid [data-k="${k}"]`)?.classList.add('filled'));
-  $('#thresh').classList.add('on');
+  setSpecsOpen(true);
   specMsg(`Imported ${known.length} values${pub ? ' for ' + pub : ''}. Review the highlighted fields, then save.`, 'ok');
 });
 
