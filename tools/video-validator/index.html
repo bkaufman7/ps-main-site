@@ -96,6 +96,12 @@ tr.grp td { background: var(--surface-2); font-weight: 700; font-size: 11.5px; t
 .tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 16px; }
 .tgrid label { display: flex; flex-direction: column; font-size: 12px; color: var(--ink-2); gap: 3px; }
 .tgrid input { border: 1px solid var(--ring-strong); background: var(--page); border-radius: 6px; padding: 5px 7px; font-size: 13px; }
+.tgrid input.filled { border-color: var(--accent); background: var(--accent-wash); }
+.savebar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ring); }
+.savebar label { display: flex; flex-direction: column; font-size: 12px; color: var(--ink-2); gap: 3px; }
+.savebar input { border: 1px solid var(--ring-strong); background: var(--page); border-radius: 6px; padding: 5px 7px; font-size: 13px; width: 200px; }
+#specMsg.ok { color: var(--good-ink); } #specMsg.err { color: var(--bad-ink); }
+#specPub input { border: 1px solid var(--ring-strong); background: var(--page); border-radius: 6px; padding: 5px 7px; width: 260px; }
 .empty { text-align: center; padding: 30px; color: var(--muted); }
 footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(--muted); font-size: 12px; }
 @media (max-width: 720px) {
@@ -116,7 +122,8 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
     <label class="inline small">Spec profile
       <select id="profile"></select>
     </label>
-    <button class="btn" id="btnThresh">Thresholds</button>
+    <span class="small muted" id="profileWho"></span>
+    <button class="btn" id="btnThresh">Specs</button>
     <button class="btn" id="btnDemo">Load demo</button>
     <button class="btn" id="btnCsv" disabled>Export CSV</button>
     <button class="btn" id="btnClear" disabled>Clear</button>
@@ -130,14 +137,30 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
   </section>
 
   <div class="thresholds" id="thresh">
-    <div class="brand" style="margin-bottom:10px">
-      <h3 style="margin:0">Thresholds for <span id="threshName"></span></h3>
+    <div class="brand" style="margin-bottom:6px">
+      <h3 style="margin:0">Spec editor</h3>
+      <span id="specPub"></span>
       <span class="spacer"></span>
-      <button class="btn" id="btnCustom">Save as Custom profile</button>
-      <button class="btn" id="btnReset">Reset to profile defaults</button>
+      <button class="btn" id="btnFromUrl" title="Reads the spec page link below and fills what it can find">Fill from spec page</button>
+      <button class="btn" id="btnTemplate">Download template (CSV)</button>
+      <button class="btn" id="btnImport">Import template</button>
+      <input type="file" id="importFile" accept=".csv,.txt,.xlsx" hidden>
+      <button class="btn" id="btnReset">Reset</button>
     </div>
+    <p class="small muted" id="specMeta" style="margin-bottom:10px"></p>
     <div class="tgrid" id="tgrid"></div>
-    <p class="small muted" style="margin-top:10px">Changes re-check every file instantly. The Custom profile is saved in this browser only.</p>
+    <div class="tgrid" style="margin-top:10px">
+      <label>Spec page link<input id="specSource" placeholder="https://..."></label>
+      <label style="grid-column: span 2">Notes<input id="specNotes" placeholder="Contact, date received, anything unusual"></label>
+    </div>
+    <div class="savebar">
+      <label>Your name<input id="saveName" autocomplete="name"></label>
+      <label>Team key<input id="saveKey" type="password" autocomplete="off"></label>
+      <button class="btn primary" id="btnSave">Save to team list</button>
+      <span class="small muted" id="saveHint"></span>
+    </div>
+    <p id="specMsg" class="small"></p>
+    <p class="small muted">Edits re-check every file instantly. They're only saved for the team when you click Save. Name and key are remembered in this browser.</p>
   </div>
 
   <div class="drop" id="drop" tabindex="0" role="button" aria-label="Add video files">
@@ -147,6 +170,7 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
     <input type="file" id="folder" webkitdirectory multiple hidden>
   </div>
   <div class="banner" id="banner"></div>
+  <p class="small muted" id="specStatus" style="margin:8px 2px 0"></p>
 
   <div class="tiles" id="tiles"></div>
   <div class="list" id="list"><div class="empty">No files yet. Drop files above, or click <b>Load demo</b> to see sample results.</div></div>

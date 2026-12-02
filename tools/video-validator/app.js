@@ -17,9 +17,10 @@ const HULU = {
   maxEdgeBlack: 0.5, slateMin: 1.0, endCardMax: 10, barsPct: 1.0, interlacePct: 25,
 };
 const BUILTIN = [
-  HULU,
-  { ...HULU, id: 'fep-roku', name: 'Full-episode player / Roku', loudTarget: -23, loudTol: 2, tpMax: -1, tpMin: '' },
+  { ...HULU, source: 'https://help.innovid.com/hc/en-us/articles/360010487857-Understanding-Innovid-Video-Specs', notes: 'Built-in copy of Innovid video specs (based on Hulu guidelines).' },
+  { ...HULU, id: 'fep-roku', name: 'Full-episode player / Roku', loudTarget: -23, loudTol: 2, tpMax: -1, tpMin: '', notes: 'Built-in copy of Innovid FEP/Roku audio rules.' },
 ];
+const SPEC_KEYS = Object.keys(HULU).filter(k => k !== 'id' && k !== 'name');
 const FIELDS = [
   ['maxSizeMB', 'Max file size (MB), fail above'], ['recSizeMB', 'Recommended size (MB), warn above'],
   ['durations', 'Allowed spot lengths (s, comma list)'], ['durTol', 'Duration tolerance (± s)'],
@@ -38,10 +39,14 @@ const store = {
   set(k, v) { try { localStorage.setItem('vv:' + k, JSON.stringify(v)); } catch { /* storage unavailable */ } },
 };
 
-let profiles = [...BUILTIN];
-const savedCustom = store.get('custom');
-if (savedCustom) profiles.push({ ...HULU, ...savedCustom, id: 'custom', name: 'Custom' });
-let active = { ...(profiles.find(p => p.id === store.get('profile')) || HULU) };
+// Shared spec list: Apps Script web app URL (see apps-script/SETUP.md). Blank = built-in profiles only.
+const DEFAULT_SPEC_API = '';
+// A browser-only override (set in devtools) is used for testing a new deployment before it goes in the code.
+const SPEC_API = store.get('specApi') || DEFAULT_SPEC_API;
+
+let profiles = BUILTIN.map(p => ({ ...p, status: 'Ready', builtin: true }));
+let remoteOk = false;
+let active = { ...(profiles.find(p => p.id === store.get('profile')) || profiles[0]) };
 
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
@@ -526,20 +531,196 @@ function exportCsv() {
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-/* ---------------- Profiles UI ---------------- */
-function renderProfiles() {
-  $('#profile').innerHTML = profiles.map(p => `<option value="${p.id}" ${p.id === active.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
-  $('#threshName').textContent = active.name;
-  $('#tgrid').innerHTML = FIELDS.map(([k, l]) => `<label>${esc(l)}<input data-k="${k}" value="${esc(active[k])}"></label>`).join('');
+/* ---------------- Spec profiles: shared list + editor ---------------- */
+const isReady = p => p.status === 'Ready';
+const fmtDate = d => { const t = new Date(d); return isNaN(t) ? '' : t.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
+
+async function loadProfiles() {
+  if (!SPEC_API) { setSpecStatus('Team spec list not connected yet. Using built-in Hulu and FEP/Roku profiles.'); renderProfiles(); return; }
+  setSpecStatus('Loading team spec list...');
+  try {
+    const res = await fetch(SPEC_API + (SPEC_API.includes('?') ? '&' : '?') + 'action=list', { cache: 'no-store' });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'List failed');
+    const rows = data.profiles.map(p => ({ ...p, name: p.name || p.id }));
+    if (!rows.length) throw new Error('The spec list is empty');
+    profiles = rows;
+    remoteOk = true;
+    const ready = rows.filter(isReady).length;
+    setSpecStatus(`Team spec list: ${ready} publisher${ready === 1 ? '' : 's'} ready, ${rows.length - ready} still need specs.`);
+  } catch (e) {
+    console.error(e);
+    setSpecStatus('Could not reach the team spec list, so the built-in Hulu and FEP/Roku profiles are in use.');
+  }
+  const want = store.get('profile');
+  const pick = profiles.find(p => p.id === want) || profiles.find(p => /hulu/i.test(p.id) && isReady(p)) || profiles.find(isReady) || profiles[0];
+  selectProfile(pick.id, false);
 }
-$('#profile').addEventListener('change', e => { active = { ...profiles.find(p => p.id === e.target.value) }; store.set('profile', active.id); renderProfiles(); render(); });
-$('#tgrid').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; active[k] = e.target.value; render(); });
+function setSpecStatus(t) { $('#specStatus').textContent = t; }
+
+function selectProfile(id, remember = true) {
+  const p = profiles.find(x => x.id === id);
+  if (!p) return;
+  const base = isReady(p) ? {} : { ...HULU }; // no saved specs yet: start from Hulu values
+  active = { ...base, ...Object.fromEntries(Object.entries(p).filter(([k, v]) => !(SPEC_KEYS.includes(k) && v === '' && !isReady(p)))), id: p.id, name: p.name };
+  if (remember) store.set('profile', p.id);
+  renderProfiles(); render();
+}
+
+function renderProfiles() {
+  const opt = p => `<option value="${esc(p.id)}" ${p.id === active.id ? 'selected' : ''}>${esc(p.name)}</option>`;
+  const ready = profiles.filter(isReady), need = profiles.filter(p => !isReady(p));
+  $('#profile').innerHTML = `<optgroup label="Ready">${ready.map(opt).join('')}</optgroup>` +
+    (need.length ? `<optgroup label="Needs specs (checks use Hulu values)">${need.map(opt).join('')}</optgroup>` : '') +
+    `<option value="__new" ${active.id === '__new' ? 'selected' : ''}>+ Add a new publisher...</option>`;
+  const cur = profiles.find(p => p.id === active.id);
+  const isNew = active.id === '__new';
+  $('#specPub').innerHTML = isNew ? `<input id="newPub" placeholder="Publisher name, e.g. Peacock" value="${esc(active.name === 'New publisher' ? '' : active.name)}">` : `<b>${esc(active.name)}</b>`;
+  const st = isNew ? 'New, not saved yet' : !cur ? '' : isReady(cur) ? 'Ready' : 'Needs specs: fields start from Hulu values, change what differs and save';
+  const who = cur && cur.updatedBy ? `Last updated by <b>${esc(cur.updatedBy)}</b>${cur.updatedAt ? ' on ' + esc(fmtDate(cur.updatedAt)) : ''}.` : cur?.builtin ? 'Built into the page.' : '';
+  $('#specMeta').innerHTML = [st && `<span class="chip ${cur && !isReady(cur) || isNew ? 'warn' : ''}">${esc(st)}</span>`, who].filter(Boolean).join(' ');
+  $('#profileWho').textContent = cur && cur.updatedBy ? `Updated by ${cur.updatedBy}${cur.updatedAt ? ', ' + fmtDate(cur.updatedAt) : ''}` : '';
+  $('#tgrid').innerHTML = FIELDS.map(([k, l]) => `<label>${esc(l)}<input data-k="${k}" value="${esc(active[k])}"></label>`).join('');
+  $('#specSource').value = active.source || '';
+  $('#specNotes').value = active.notes || '';
+  $('#saveName').value = store.get('name') || '';
+  $('#saveKey').value = store.get('key') || '';
+  $('#btnSave').disabled = !SPEC_API || !remoteOk;
+  $('#saveHint').textContent = !SPEC_API || !remoteOk ? 'Saving turns on once the team spec list is connected.' : 'Saves for everyone right away. Your name and the date are recorded.';
+}
+
+$('#profile').addEventListener('change', e => {
+  if (e.target.value === '__new') { active = { ...HULU, id: '__new', name: 'New publisher', source: '', notes: '' }; renderProfiles(); render(); $('#thresh').classList.add('on'); $('#newPub')?.focus(); return; }
+  selectProfile(e.target.value);
+});
+$('#tgrid').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; e.target.classList.remove('filled'); active[k] = e.target.value; render(); });
+$('#specSource').addEventListener('input', e => { active.source = e.target.value; });
+$('#specNotes').addEventListener('input', e => { active.notes = e.target.value; });
+$('#specPub').addEventListener('input', e => { if (e.target.id === 'newPub') active.name = e.target.value || 'New publisher'; });
 $('#btnThresh').addEventListener('click', () => $('#thresh').classList.toggle('on'));
-$('#btnReset').addEventListener('click', () => { active = { ...profiles.find(p => p.id === active.id) }; renderProfiles(); render(); });
-$('#btnCustom').addEventListener('click', () => {
-  const custom = { ...active, id: 'custom', name: 'Custom' };
-  profiles = profiles.filter(p => p.id !== 'custom').concat(custom);
-  store.set('custom', custom); active = { ...custom }; store.set('profile', 'custom'); renderProfiles(); render();
+$('#btnReset').addEventListener('click', () => { if (active.id === '__new') { active = { ...HULU, id: '__new', name: 'New publisher', source: '', notes: '' }; renderProfiles(); render(); } else selectProfile(active.id, false); specMsg(''); });
+
+function specMsg(t, kind = '') { const el = $('#specMsg'); el.textContent = t; el.className = 'small ' + kind; }
+async function api(body) {
+  const res = await fetch(SPEC_API, { method: 'POST', body: JSON.stringify(body) }); // text/plain: no CORS preflight
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+function creds() {
+  const name = $('#saveName').value.trim(), key = $('#saveKey').value.trim();
+  if (!name) throw new Error('Enter your name so the team knows who made the change.');
+  if (!key) throw new Error('Enter the team key.');
+  store.set('name', name); store.set('key', key);
+  return { name, key };
+}
+
+$('#btnSave').addEventListener('click', async () => {
+  try {
+    const { name, key } = creds();
+    const pub = active.id === '__new' ? ($('#newPub')?.value || '').trim() : active.name;
+    if (!pub) throw new Error('Enter the publisher name.');
+    if (active.id === '__new' && profiles.some(p => p.name.toLowerCase() === pub.toLowerCase())) throw new Error(`${pub} is already in the list. Pick it from the Spec profile menu to update it.`);
+    const profile = { id: active.id === '__new' ? 'new' : active.id, publisher: pub, spec_source: active.source || '', notes: active.notes || '' };
+    SPEC_KEYS.forEach(k => profile[k] = active[k] ?? '');
+    specMsg('Saving...');
+    const { profile: saved } = await api({ action: 'save', name, key, profile });
+    const i = profiles.findIndex(p => p.id === saved.id);
+    if (i >= 0) profiles[i] = saved; else profiles.push(saved);
+    selectProfile(saved.id);
+    specMsg(`Saved ${saved.name} for the whole team.`, 'ok');
+  } catch (e) { specMsg(e.message, 'err'); }
+});
+
+/* Template: CSV that opens in Excel. One row per field. */
+const TEMPLATE_EXTRA = [['publisher', 'Publisher name'], ['spec_source', 'Spec page link'], ['notes', 'Notes']];
+const csvCellT = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+$('#btnTemplate').addEventListener('click', () => {
+  const vals = { publisher: active.id === '__new' ? ($('#newPub')?.value || '') : active.name, spec_source: active.source || '', notes: active.notes || '' };
+  const rows = [['field', 'what it is', 'value'], ...TEMPLATE_EXTRA.map(([k, l]) => [k, l, vals[k]]), ...FIELDS.map(([k, l]) => [k, l, active[k] ?? ''])];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(csvCellT).join(',')).join('\r\n')], { type: 'text/csv' }));
+  a.download = `video-spec-template_${(vals.publisher || 'new-publisher').replace(/[^\w-]+/g, '-')}.csv`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+function parseCsv(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  text = text.replace(/^﻿/, '');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ',' || c === ';' || c === '\t') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+$('#btnImport').addEventListener('click', () => $('#importFile').click());
+$('#importFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (/\.xlsx?$/i.test(f.name)) { specMsg('Save the template as CSV in Excel (File > Save As > CSV), then import that file.', 'err'); return; }
+  const rows = parseCsv(await f.text());
+  const map = {};
+  for (const r of rows) { const k = (r[0] || '').trim(); if (k && k !== 'field') map[k] = (r[2] ?? '').trim(); }
+  const known = [...SPEC_KEYS, 'publisher', 'spec_source', 'notes'].filter(k => k in map);
+  if (!known.length) { specMsg('That file does not look like the spec template. Download the template and fill in the value column.', 'err'); return; }
+  const pub = map.publisher;
+  const match = pub && profiles.find(p => p.name.toLowerCase() === pub.toLowerCase());
+  if (match) selectProfile(match.id); else if (pub) { active = { ...HULU, id: '__new', name: pub, source: '', notes: '' }; renderProfiles(); }
+  SPEC_KEYS.forEach(k => { if (k in map) active[k] = map[k]; });
+  if ('spec_source' in map) active.source = map.spec_source;
+  if ('notes' in map) active.notes = map.notes;
+  renderProfiles(); render();
+  known.filter(k => SPEC_KEYS.includes(k)).forEach(k => document.querySelector(`#tgrid [data-k="${k}"]`)?.classList.add('filled'));
+  $('#thresh').classList.add('on');
+  specMsg(`Imported ${known.length} values${pub ? ' for ' + pub : ''}. Review the highlighted fields, then save.`, 'ok');
+});
+
+/* Fill from a publisher's spec page: the Apps Script fetches the page, the page pulls out what it can. */
+export function parseSpecText(text) {
+  const t = String(text).replace(/ /g, ' ');
+  const out = {};
+  const res = [...t.matchAll(/\b(\d{3,4})\s*[x×X]\s*(\d{3,4})\b/g)].map(m => [+m[1], +m[2]]).filter(([w, h]) => w >= 640 && h >= 360);
+  if (res.length) { const best = res.find(([w, h]) => w === 1920 && h === 1080) || res.sort((a, b) => b[0] * b[1] - a[0] * a[1])[0]; out.width = best[0]; out.height = best[1]; }
+  const fps = [...new Set([...t.matchAll(/\b(23\.976|23\.98|24|25|29\.97|30|50|59\.94|60)\s*(?:fps|frames per second|p\b)/gi)].map(m => m[1] === '23.98' ? '23.976' : m[1]))];
+  if (fps.length) out.fps = fps.join(',');
+  const loud = t.match(/(-\d{2}(?:\.\d)?)\s*(?:LKFS|LUFS)(?:\s*(?:±|\+\/-|\+\/−|plus or minus)\s*(\d(?:\.\d)?))?/i);
+  if (loud) { out.loudTarget = +loud[1]; if (loud[2]) out.loudTol = +loud[2]; }
+  const tol = !loud?.[2] && t.match(/(?:LKFS|LUFS)[^\n]{0,40}?(?:±|\+\/-)\s*(\d(?:\.\d)?)/i); if (tol) out.loudTol = +tol[1];
+  const tp = [...t.matchAll(/(-\d{1,2}(?:\.\d)?)\s*dB\s*TP|(-\d{1,2}(?:\.\d)?)\s*dBTP/gi)].map(m => +(m[1] || m[2]));
+  if (tp.length) { out.tpMax = Math.max(...tp); if (tp.length > 1 && Math.min(...tp) !== out.tpMax) out.tpMin = Math.min(...tp); else out.tpMin = ''; }
+  const vb = t.match(/(?:min(?:imum)?|at least|above|>)\s*(?:video\s*)?(?:bit\s*rate\s*(?:of)?\s*)?(\d{1,3}(?:\.\d+)?)\s*Mbps/i) || t.match(/(\d{1,3}(?:\.\d+)?)\s*Mbps/i);
+  if (vb) out.minVideoMbps = +vb[1];
+  const ab = t.match(/(\d{3})\s*kbps/i); if (ab) out.minAudioKbps = +ab[1];
+  const sr = t.match(/\b(48|44\.1)\s*kHz/i); if (sr) out.sampleRate = Math.round(+sr[1] * 1000);
+  const size = t.match(/(?:max(?:imum)?|under|less than|up to|<)\s*(?:file\s*size\s*(?:of)?\s*)?(\d+(?:\.\d+)?)\s*(GB|MB)/i);
+  if (size) out.maxSizeMB = Math.round(+size[1] * (/GB/i.test(size[2]) ? 1024 : 1));
+  const durs = [...new Set([...t.matchAll(/\b:?(6|10|15|20|30|45|60|90|120)\s*(?:s\b|sec|second|-second)/gi)].map(m => +m[1]))].sort((a, b) => a - b);
+  if (durs.length) out.durations = durs.join(',');
+  if (/\bstereo\b|2\.0|2\s*channels?/i.test(t)) out.channels = 2;
+  if (/\bCBR\b|constant bit\s*rate/i.test(t)) out.requireCBR = 1;
+  return out;
+}
+$('#btnFromUrl').addEventListener('click', async () => {
+  try {
+    if (!SPEC_API || !remoteOk) throw new Error('Fill from a spec page turns on once the team spec list is connected.');
+    const url = ($('#specSource').value || '').trim() || prompt('Link to the publisher spec page (https://...)') || '';
+    if (!/^https:\/\//i.test(url)) throw new Error('Paste the spec page link (https://...) into "Spec page link" first.');
+    const { name, key } = creds();
+    specMsg('Reading the spec page...');
+    const { text } = await api({ action: 'fetchSpecPage', name, key, url });
+    const found = parseSpecText(text);
+    const keys = Object.keys(found);
+    if (!keys.length) throw new Error('Could not find spec values on that page. Enter them by hand or use the template.');
+    keys.forEach(k => active[k] = found[k]);
+    active.source = url;
+    renderProfiles(); render();
+    keys.forEach(k => document.querySelector(`#tgrid [data-k="${k}"]`)?.classList.add('filled'));
+    specMsg(`Filled ${keys.length} field${keys.length === 1 ? '' : 's'} from the page (highlighted). Check each one against the page, fill anything it missed, then save.`, 'ok');
+  } catch (e) { specMsg(e.message, 'err'); }
 });
 
 /* ---------------- Demo ---------------- */
@@ -588,5 +769,5 @@ $('#list').addEventListener('loadedmetadata', e => { const v = e.target; if (v.t
 $('#btnCsv').addEventListener('click', exportCsv);
 $('#btnClear').addEventListener('click', () => { for (let i = items.length - 1; i >= 0; i--) if (items[i].status !== 'busy') { if (items[i].url) URL.revokeObjectURL(items[i].url); items.splice(i, 1); } $('#banner').classList.remove('on'); filter = 'all'; render(); });
 
-renderProfiles(); render();
+renderProfiles(); render(); loadProfiles();
 window.__vv = { items, evaluate, get active() { return active; } };
