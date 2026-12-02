@@ -59,6 +59,7 @@ const f2 = n => n == null ? '—' : (+n).toFixed(2);
 
 /* ---------------- State ---------------- */
 const items = []; // { id, file?, m (measurements), status, progress, stage, error, open, demo }
+const EMPTY_HTML = '<div class="empty">No files yet. Drop files above, or click <b>Load demo</b> to see sample results. New here? <button class="linkbtn" data-guide>Read the instructions</button>.</div>';
 let filter = 'all';
 let seq = 0;
 
@@ -407,11 +408,13 @@ async function pump() {
     it.status = 'busy'; it.stage = 'Reading metadata'; render();
     try {
       it.m = await readMetadata(it.file);
+      if (!items.includes(it)) continue; // cleared while reading metadata: skip the deep checks
       it.m.folder = it.folder;
       render();
       try {
         it.m.deep = await runDeep(it, p => { it.progress = p; updateProgress(it); }, s => { it.stage = s; render(); });
       } catch (e) {
+        if (!items.includes(it)) continue; // stopped by Clear: not an error
         console.error(e);
         it.m.deep = { ok: false, error: String(e?.message || e) };
         it.error = 'Deep checks could not run: ' + (e?.message || e);
@@ -449,10 +452,9 @@ function render() {
   $('#btnCsv').disabled = !res.some(x => x.r);
   $('#btnShare').disabled = !res.some(x => x.r);
   if ($('#sharePanel').classList.contains('on')) updateShareSummary();
-  $('#btnClear').disabled = !items.length;
 
   const shown = res.filter(({ it, r }) => filter === 'all' || (filter === 'busy' ? !r && it.status !== 'done' : r?.overall === filter));
-  if (!items.length) { $('#list').innerHTML = '<div class="empty">No files yet. Drop files above, or click <b>Load demo</b> to see sample results.</div>'; return; }
+  if (!items.length) { $('#list').innerHTML = EMPTY_HTML; return; }
   if (!shown.length) { $('#list').innerHTML = '<div class="empty">No files match this filter.</div>'; return; }
   const cards = shown.map(({ it, r }) => {
     const st = r ? r.overall : it.status === 'done' ? 'fail' : 'busy';
@@ -705,7 +707,13 @@ $('#specPub').addEventListener('input', e => { if (e.target.id === 'newPub') act
 function setSpecsOpen(on) { $('#thresh').classList.toggle('on', on); $('#btnThresh').classList.toggle('primary', on); $('#btnThresh').textContent = on ? 'Close specs' : 'Specs'; }
 $('#btnThresh').addEventListener('click', () => setSpecsOpen(!$('#thresh').classList.contains('on')));
 $('#btnCloseSpecs').addEventListener('click', () => setSpecsOpen(false));
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#thresh').classList.contains('on') && !e.target.closest?.('input')) setSpecsOpen(false); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('#modal').hidden) { closeGuide(); return; }
+  if (e.target.closest?.('input, textarea')) return;
+  if ($('#sharePanel').classList.contains('on')) setShareOpen(false);
+  else if ($('#thresh').classList.contains('on')) setSpecsOpen(false);
+});
 $('#btnReset').addEventListener('click', () => { if (active.id === '__new') { active = { ...HULU, id: '__new', name: 'New publisher', source: '', notes: '' }; renderProfiles(); render(); } else selectProfile(active.id, false); specMsg(''); });
 
 function specMsg(t, kind = '') { const el = $('#specMsg'); el.textContent = t; el.className = 'small ' + kind; }
@@ -861,6 +869,7 @@ window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => e.preventDefault());
 $('#tiles').addEventListener('click', e => { const t = e.target.closest('[data-f]'); if (!t) return; filter = t.dataset.f === filter ? 'all' : t.dataset.f; render(); });
 $('#list').addEventListener('click', async e => {
+  if (e.target.closest('[data-guide]')) { openGuide(); return; }
   const cp = e.target.closest('[data-copy]');
   if (cp) {
     const it = items.find(i => i.id === +cp.dataset.copy);
@@ -875,7 +884,75 @@ $('#list').addEventListener('click', async e => {
 $('#list').addEventListener('error', e => { if (e.target.tagName === 'VIDEO') e.target.closest('.player')?.classList.add('noplay'); }, true);
 $('#list').addEventListener('loadedmetadata', e => { const v = e.target; if (v.tagName === 'VIDEO' && !v.videoWidth) v.closest('.player')?.classList.add('noplay'); }, true);
 $('#btnCsv').addEventListener('click', exportCsv);
-$('#btnClear').addEventListener('click', () => { for (let i = items.length - 1; i >= 0; i--) if (items[i].status !== 'busy') { if (items[i].url) URL.revokeObjectURL(items[i].url); items.splice(i, 1); } $('#banner').classList.remove('on'); filter = 'all'; render(); });
+/* ---------------- Clear: back to a fresh page ---------------- */
+// Removes every file (stopping the one being analyzed), closes every panel and dialog, and scrolls to the top.
+// Keeps the chosen spec profile and any spec edits, so a click meant for the file list can't lose a half-entered spec.
+function resetAll() {
+  const pending = items.filter(it => it.status === 'busy' || it.status === 'queued').length;
+  if (pending && !confirm(`${pending} file${pending === 1 ? ' is' : 's are'} still being checked. Stop and clear everything?`)) return;
+  if (items.some(it => it.status === 'busy') && ff) {
+    // The analyzer can't be paused mid-file, so stop it; the next file starts a fresh one (served from the browser cache).
+    try { ff.terminate(); } catch { /* already stopped */ }
+    ff = null; ffLoading = null;
+  }
+  for (const it of items) if (it.url) URL.revokeObjectURL(it.url);
+  items.length = 0;
+  filter = 'all';
+  $('#banner').classList.remove('on'); $('#banner').innerHTML = '';
+  setSpecsOpen(false); specMsg('');
+  setShareOpen(false); $('#shareNote').value = ''; $('#shareIssuesOnly').checked = false; shareMsg('');
+  closeGuide();
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  $('#drop').focus({ preventScroll: true });
+}
+$('#btnClear').addEventListener('click', resetAll);
+
+/* ---------------- Instructions ---------------- */
+const GUIDE = [
+  { title: 'Check video files', when: 'You have spots to QA before trafficking them in CM360.',
+    steps: ['Pick the publisher in <b>Spec profile</b> at the top (Hulu is the default).', 'Drag video files or whole folders onto the drop area, or click it to choose files. <b>Choose a folder instead</b> picks a folder and every subfolder.', 'Files are checked one at a time. The first file downloads the analyzer (about 32 MB), then allow roughly 20 to 60 seconds per 30s spot.', 'Each file gets <b>Pass</b>, <b>Warnings</b> or <b>Fail</b>. Videos stay on your computer; nothing is uploaded.'],
+    go: { label: 'Choose files', act: 'pick' } },
+  { title: 'Read the results', when: 'Files are checked and you need to know what to fix.',
+    steps: ['The tiles count <b>Pass</b>, <b>Warnings</b> and <b>Fail</b>. Click a tile to show only those files; click it again to show all.', 'The colored chips under each file name are its problems at a glance.', 'Click a file to open it: a video preview, then every check with the spec, what was found, the result and <b>Fix for creative</b>.', 'Slate and end-card checks show frame grabs so you can judge by eye. <b>n/a</b> means the check doesn\'t apply (e.g. bitrate for ProRes); <b>Not measured</b> means it couldn\'t be measured.'],
+    go: { label: 'Try the demo', act: 'demo' } },
+  { title: 'Change or add a publisher spec', when: 'The publisher isn\'t Hulu, or their specs differ.',
+    steps: ['Pick the publisher in <b>Spec profile</b>, or choose <b>+ Add a new publisher...</b>.', 'Click <b>Specs</b> to open the editor. Changing any value re-checks every file instantly.', 'Or click <b>Download template (CSV)</b>, fill in the value column in Excel, save as CSV and click <b>Import template</b>.', '<b>Save to team list</b> and <b>Fill from spec page</b> turn on once the team spec list is connected. Until then, edits last only for this visit.'],
+    go: { label: 'Open the spec editor', act: 'specs' } },
+  { title: 'Share results with a client or teammate', when: 'Someone needs to see the results and fix the files, without using this tool.',
+    steps: ['Click <b>Share report</b> at the top.', 'Add your name and an optional note (e.g. what to fix and by when). Tick <b>Only include files with warnings or fails</b> if you want just the problems.', '<b>Copy share link</b>: a read-only report page with every check and fix. No thumbnails, so it stays short enough for email or chat.', '<b>Download report (.html)</b>: the same report with thumbnails and frame grabs in one file to attach. Use <b>Preview</b> to see what they\'ll see.'],
+    go: { label: 'Open Share report', act: 'share', needs: true } },
+  { title: 'Send issues or a spreadsheet', when: 'You want plain text for a ticket or a spreadsheet of everything.',
+    steps: ['Open a file and click <b>Copy issues for creative team</b> to copy its warnings and fails as text, ready to paste into Teams or an email.', 'Click <b>Export CSV</b> for one row per file with every check, for Excel or Sheets.'],
+    go: { label: 'Export CSV', act: 'csv', needs: true } },
+  { title: 'Start over', when: 'You\'re done with this batch and want a clean page.',
+    steps: ['Click <b>Clear</b> at the top.', 'All files and results are removed and every panel closes. If files are still being checked, you\'ll be asked first.', 'Your spec profile and any spec edits stay as they are.'] },
+];
+function guideHtml() {
+  const hasResults = items.some(it => resultOf(it));
+  const cards = GUIDE.map((g, n) => {
+    const btn = !g.go ? '' : g.go.needs && !hasResults ? '<span class="small muted">Check some files (or load the demo) first.</span>'
+      : `<button class="btn sm" data-gact="${g.go.act}">${esc(g.go.label)} →</button>`;
+    return `<div class="gcard"><div class="gnum">${n + 1}</div><div class="gbody"><h3>${esc(g.title)}</h3><p class="gwhen"><b>Use this when:</b> ${esc(g.when)}</p><ol>${g.steps.map(s => `<li>${s}</li>`).join('')}</ol>${btn}</div></div>`;
+  }).join('');
+  return `<div class="brand" style="justify-content:space-between"><h2>Instructions</h2><button class="btn sm" data-gact="close" aria-label="Close instructions">✕ Close</button></div>
+    <p class="muted" style="margin-top:6px">Pick what you want to do. Each card is a few short steps.</p><div class="guide">${cards}</div>
+    <p class="gfoot"><b>New here?</b> <button class="linkbtn" data-gact="demo">Load the demo</button> to see sample results first. <b>Privacy:</b> videos are analyzed in your browser and never uploaded. <b>Specs:</b> checks follow Innovid's video spec list; confirm edge cases against the publisher's current spec.</p>`;
+}
+function openGuide() { $('#modalBody').innerHTML = guideHtml(); $('#modal').hidden = false; $('#modalBody').querySelector('[data-gact="close"]')?.focus(); }
+function closeGuide() { $('#modal').hidden = true; }
+$('#btnGuide').addEventListener('click', openGuide);
+$('#modal').addEventListener('click', e => {
+  const b = e.target.closest('[data-gact]');
+  if (!b) { if (e.target.id === 'modal') closeGuide(); return; }
+  const act = b.dataset.gact;
+  closeGuide();
+  if (act === 'pick') input.click();
+  else if (act === 'demo') $('#btnDemo').click();
+  else if (act === 'specs') { setShareOpen(false); setSpecsOpen(true); $('#thresh').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  else if (act === 'share') { setSpecsOpen(false); setShareOpen(true); $('#sharePanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  else if (act === 'csv') exportCsv();
+});
 
 renderProfiles(); render(); loadProfiles();
 window.__vv = { items, evaluate, get active() { return active; } };
