@@ -1,0 +1,495 @@
+// Video Spec Validator - Platform Solutions
+// Metadata: mediainfo.js. Deep checks (loudness, true peak, silence, black, slate, bars, interlace, thumbnail): ffmpeg.wasm.
+// Everything runs in the browser; files are mounted read-only (WORKERFS), never uploaded.
+
+import mediaInfoFactory from './vendor/mediainfo/mediainfo.js';
+import { FFmpeg } from './vendor/ffmpeg/index.js';
+
+const BASE = new URL('./', import.meta.url).href;
+
+/* ---------------- Spec profiles ---------------- */
+const HULU = {
+  id: 'hulu', name: 'Hulu (default)',
+  maxSizeMB: 1024, recSizeMB: 200, durations: '15,30,60', durTol: 0.5,
+  width: 1920, height: 1080, fps: '23.976,25,29.97', minVideoMbps: 15, requireCBR: 1,
+  audioCodecs: 'PCM,AAC', minAudioKbps: 192, bitDepths: '16,24', sampleRate: 48000, channels: 2, maxAudioStreams: 1,
+  loudTarget: -24, loudTol: 2, tpMax: -6, tpMin: -9, maxSilence: 1.5,
+  maxEdgeBlack: 0.5, slateMin: 1.0, barsPct: 1.0, interlacePct: 25,
+};
+const BUILTIN = [
+  HULU,
+  { ...HULU, id: 'fep-roku', name: 'Full-episode player / Roku', loudTarget: -23, loudTol: 2, tpMax: -1, tpMin: '' },
+];
+const FIELDS = [
+  ['maxSizeMB', 'Max file size (MB), fail above'], ['recSizeMB', 'Recommended size (MB), warn above'],
+  ['durations', 'Allowed spot lengths (s, comma list)'], ['durTol', 'Duration tolerance (± s)'],
+  ['width', 'Width (px)'], ['height', 'Height (px)'], ['fps', 'Allowed frame rates (comma list)'],
+  ['minVideoMbps', 'Min video bitrate (Mbps, ProRes exempt)'], ['requireCBR', 'Require constant bitrate (1 = yes, 0 = no)'],
+  ['audioCodecs', 'Allowed audio codecs'], ['minAudioKbps', 'Min audio bitrate (kbps, PCM exempt)'],
+  ['bitDepths', 'Allowed audio bit depths (PCM)'], ['sampleRate', 'Sample rate (Hz)'], ['channels', 'Audio channels'],
+  ['maxAudioStreams', 'Max audio streams'], ['loudTarget', 'Loudness target (LKFS)'], ['loudTol', 'Loudness tolerance (±)'],
+  ['tpMax', 'True peak max (dBTP)'], ['tpMin', 'True peak min (dBTP, blank = none)'], ['maxSilence', 'Longest silence allowed (s)'],
+  ['maxEdgeBlack', 'Black at head/tail allowed (s)'], ['slateMin', 'Still frame at head/tail counted as slate (s)'],
+  ['barsPct', 'Bars: min edge size (% of frame)'], ['interlacePct', 'Interlaced frames to flag (%)'],
+];
+
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem('vv:' + k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem('vv:' + k, JSON.stringify(v)); } catch { /* storage unavailable */ } },
+};
+
+let profiles = [...BUILTIN];
+const savedCustom = store.get('custom');
+if (savedCustom) profiles.push({ ...HULU, ...savedCustom, id: 'custom', name: 'Custom' });
+let active = { ...(profiles.find(p => p.id === store.get('profile')) || HULU) };
+
+/* ---------------- Helpers ---------------- */
+const $ = s => document.querySelector(s);
+const num = v => (v === undefined || v === null || v === '' || isNaN(+v)) ? null : +v;
+const list = s => String(s ?? '').split(',').map(x => x.trim()).filter(Boolean);
+const numList = s => list(s).map(Number).filter(n => !isNaN(n));
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const f1 = n => n == null ? '—' : (+n).toFixed(1);
+const f2 = n => n == null ? '—' : (+n).toFixed(2);
+
+/* ---------------- State ---------------- */
+const items = []; // { id, file?, m (measurements), status, progress, stage, error, open, demo }
+let filter = 'all';
+let seq = 0;
+
+/* ---------------- Metadata (mediainfo) ---------------- */
+let miPromise = null;
+function getMediaInfo() {
+  if (!miPromise) miPromise = mediaInfoFactory({ format: 'object', full: true, locateFile: () => BASE + 'vendor/mediainfo/MediaInfoModule.wasm' });
+  return miPromise;
+}
+async function readMetadata(file) {
+  const mi = await getMediaInfo();
+  const res = await mi.analyzeData(file.size, async (size, offset) => new Uint8Array(await file.slice(offset, offset + size).arrayBuffer()));
+  const tracks = res?.media?.track || [];
+  const g = tracks.find(t => t['@type'] === 'General') || {};
+  const v = tracks.find(t => t['@type'] === 'Video');
+  const auds = tracks.filter(t => t['@type'] === 'Audio');
+  const a = auds[0];
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  let container = g.Format || 'Unknown';
+  if (g.Format === 'MPEG-4') container = (g.Format_Profile === 'QuickTime' || ext === 'mov') ? 'MOV' : 'MP4';
+  const fpsMode = v ? (v.FrameRate_Mode || (v.FrameRate_Minimum && v.FrameRate_Maximum && v.FrameRate_Minimum !== v.FrameRate_Maximum ? 'VFR' : 'CFR')) : null;
+  return {
+    name: file.name, sizeBytes: file.size, container, containerRaw: [g.Format, g.Format_Profile].filter(Boolean).join(' / '),
+    duration: num(g.Duration) ?? num(v?.Duration),
+    v: v ? {
+      codec: v.Format, profile: v.Format_Profile || '', level: v.Format_Level || '',
+      width: num(v.Width), height: num(v.Height), dar: num(v.DisplayAspectRatio),
+      fps: num(v.FrameRate) ?? num(v.FrameRate_Nominal), fpsMode,
+      fpsMin: num(v.FrameRate_Minimum), fpsMax: num(v.FrameRate_Maximum),
+      scanType: v.ScanType || v.ScanType_Original || '', bitrate: num(v.BitRate) ?? num(v.BitRate_Nominal) ?? num(v.BitRate_Maximum),
+      bitrateMode: v.BitRate_Mode || '', bitDepth: num(v.BitDepth),
+    } : null,
+    audioStreams: auds.length,
+    a: a ? { codec: a.Format, bitrate: num(a.BitRate) ?? num(a.BitRate_Nominal), bitDepth: num(a.BitDepth), sampleRate: num(a.SamplingRate), channels: num(a.Channels) } : null,
+  };
+}
+
+/* ---------------- Deep checks (ffmpeg.wasm) ---------------- */
+let ff = null, ffLoading = null;
+async function getFFmpeg(onStage) {
+  if (ff) return ff;
+  if (!ffLoading) {
+    ffLoading = (async () => {
+      onStage?.('Loading analyzer (first run downloads about 32 MB)');
+      const inst = new FFmpeg();
+      await inst.load({ coreURL: BASE + 'vendor/ffmpeg-core/ffmpeg-core.js', wasmURL: BASE + 'vendor/ffmpeg-core/ffmpeg-core.wasm' });
+      ff = inst;
+      return inst;
+    })();
+  }
+  return ffLoading;
+}
+
+function parseDeep(lines, duration) {
+  const out = { vfr: null, idet: null, crop: null, black: [], freeze: [], loudness: null, truePeak: null, silences: [] };
+  let inSummary = false, inTP = false, fz = null, sil = null;
+  const cropVotes = {};
+  for (const raw of lines) {
+    const L = raw.trim();
+    let m;
+    if ((m = L.match(/VFR:\s*([\d.]+)\s*\((\d+)\/(\d+)\)/))) out.vfr = { ratio: +m[1], vfr: +m[2], cfr: +m[3] };
+    if ((m = L.match(/Multi frame detection:\s*TFF:\s*(\d+)\s*BFF:\s*(\d+)\s*Progressive:\s*(\d+)\s*Undetermined:\s*(\d+)/))) {
+      out.idet = { tff: +m[1], bff: +m[2], prog: +m[3], und: +m[4] };
+    }
+    if ((m = L.match(/x1:(-?\d+)\s+x2:(-?\d+)\s+y1:(-?\d+)\s+y2:(-?\d+)/))) {
+      // per-frame bounds; skip all-black frames (x1 > x2 or y1 > y2)
+      if (+m[1] <= +m[2] && +m[3] <= +m[4]) { const k = `${m[1]},${m[2]},${m[3]},${m[4]}`; cropVotes[k] = (cropVotes[k] || 0) + 1; }
+    }
+    if ((m = L.match(/black_start:\s*([\d.]+)\s+black_end:\s*([\d.]+)/))) out.black.push({ s: +m[1], e: +m[2] });
+    if ((m = L.match(/freeze_start:\s*([\d.]+)/))) fz = { s: +m[1], e: null };
+    if ((m = L.match(/freeze_end:\s*([\d.]+)/)) && fz) { fz.e = +m[1]; out.freeze.push(fz); fz = null; }
+    if ((m = L.match(/silence_start:\s*(-?[\d.]+)/))) sil = { s: Math.max(0, +m[1]), e: null };
+    if ((m = L.match(/silence_end:\s*([\d.]+)/)) && sil) { sil.e = +m[1]; out.silences.push(sil); sil = null; }
+    if (/Summary:\s*$/.test(L)) inSummary = true;
+    if (inSummary && (m = L.match(/^I:\s*(-?[\d.]+|-inf)\s*LUFS/))) out.loudness = m[1] === '-inf' ? -99 : +m[1];
+    if (inSummary && /^True peak:/.test(L)) inTP = true;
+    if (inSummary && inTP && (m = L.match(/^Peak:\s*(-?[\d.]+|-inf)\s*dBFS/))) { out.truePeak = m[1] === '-inf' ? -99 : +m[1]; inTP = false; }
+  }
+  const top = Object.entries(cropVotes).sort((a, b) => b[1] - a[1])[0];
+  if (top) { const [x1, x2, y1, y2] = top[0].split(',').map(Number); out.crop = { x1, x2, y1, y2 }; }
+  if (fz) { fz.e = duration; out.freeze.push(fz); }
+  if (sil) { sil.e = duration; out.silences.push(sil); }
+  return out;
+}
+
+async function runDeep(item, onProgress, onStage) {
+  const { file, m } = item;
+  const inst = await getFFmpeg(onStage);
+  onStage?.('Analyzing');
+  const dir = '/in' + (++seq);
+  await inst.createDir(dir);
+  await inst.mount('WORKERFS', { files: [file] }, dir);
+  const path = `${dir}/${file.name}`;
+  const lines = [];
+  const logCb = ({ message }) => { for (const l of String(message).split('\n')) lines.push(l); };
+  const progCb = ({ progress }) => { if (progress >= 0 && progress <= 1) onProgress?.(progress); };
+  inst.on('log', logCb); inst.on('progress', progCb);
+  try {
+    const chains = [], maps = [];
+    if (m.v) {
+      chains.push('[0:v:0]vfrdet,idet,cropdetect=limit=0.1:round=2:reset=1,blackdetect=d=0.1:pix_th=0.10,freezedetect=n=0.003:d=0.5[vo]');
+      maps.push('-map', '[vo]');
+    }
+    if (m.audioStreams > 0) {
+      chains.push('[0:a:0]ebur128=peak=true:framelog=verbose,silencedetect=n=-60dB:d=0.5[ao]');
+      maps.push('-map', '[ao]');
+    }
+    if (chains.length) await inst.exec(['-hide_banner', '-nostats', '-i', path, '-filter_complex', chains.join(';'), ...maps, '-f', 'null', '-']);
+    const deep = parseDeep(lines, m.duration);
+    deep.ok = true;
+    if (m.v) {
+      try {
+        const t = Math.max(0, (m.duration || 2) / 2);
+        await inst.exec(['-hide_banner', '-ss', String(t), '-i', path, '-frames:v', '1', '-vf', 'scale=320:-2', '-q:v', '6', '/thumb.jpg']);
+        const data = await inst.readFile('/thumb.jpg');
+        m.thumb = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(new Blob([data], { type: 'image/jpeg' })); });
+        await inst.deleteFile('/thumb.jpg');
+      } catch { /* thumbnail is optional */ }
+    }
+    return deep;
+  } finally {
+    inst.off('log', logCb); inst.off('progress', progCb);
+    try { await inst.unmount(dir); await inst.deleteDir(dir); } catch { /* ignore */ }
+  }
+}
+
+/* ---------------- Rules ---------------- */
+function evaluate(m, P) {
+  const C = [];
+  const add = (group, label, expected, actual, status, fix = '') => C.push({ group, label, expected, actual, status, fix });
+  const v = m.v, a = m.a, d = m.deep || {};
+  const deepOk = !!d.ok;
+
+  // File
+  const mb = m.sizeBytes / 1048576;
+  add('File', 'Container', 'MP4 (preferred) or MOV', m.container,
+    m.container === 'MP4' ? 'pass' : m.container === 'MOV' ? 'pass' : 'fail',
+    m.container === 'MP4' || m.container === 'MOV' ? '' : 'Re-export as MP4 (H.264) or MOV (ProRes).');
+  add('File', 'File size', `Under ${P.maxSizeMB} MB (${P.recSizeMB} MB recommended)`, `${f1(mb)} MB`,
+    mb > +P.maxSizeMB ? 'fail' : mb > +P.recSizeMB ? 'warn' : 'pass',
+    mb > +P.maxSizeMB ? 'File is over the size limit; re-export at a lower bitrate that still meets the minimum.' : mb > +P.recSizeMB ? 'Above the recommended size; acceptable, but large files slow down transcoding.' : '');
+  const durs = numList(P.durations), tol = +P.durTol;
+  if (m.duration == null) add('File', 'Duration', `${durs.join('/')}s ±${tol}`, 'Unknown', 'skip');
+  else {
+    const near = durs.reduce((b, x) => Math.abs(x - m.duration) < Math.abs(b - m.duration) ? x : b, durs[0]);
+    const ok = durs.length === 0 || Math.abs(near - m.duration) <= tol;
+    add('File', 'Duration', durs.length ? `${durs.join('/')}s ±${tol}s` : 'Any', `${f2(m.duration)}s`, ok ? 'pass' : 'fail',
+      ok ? '' : `Spot length is ${f2(m.duration)}s; nearest allowed length is ${near}s. Trim or re-export to spec length.`);
+  }
+
+  // Video
+  if (!v) add('Video', 'Video stream', 'Present', 'None found', 'fail', 'File has no video track.');
+  else {
+    const isProRes = /prores/i.test(v.codec), isAVC = /avc|h\.?264/i.test(v.codec);
+    add('Video', 'Codec / profile', 'H.264 Main or High, or ProRes 422 / HQ / LT / 4444', `${v.codec} ${v.profile}${v.level ? '@L' + v.level : ''}`.trim(),
+      isAVC ? (/^(main|high)/i.test(v.profile) ? 'pass' : 'warn') : isProRes ? (/proxy/i.test(v.profile) ? 'warn' : 'pass') : 'fail',
+      isAVC && !/^(main|high)/i.test(v.profile) ? 'Re-encode with the H.264 High or Main profile.' : isProRes && /proxy/i.test(v.profile) ? 'ProRes Proxy is low quality; send ProRes 422 HQ or the H.264 master.' : (!isAVC && !isProRes ? 'Re-export as H.264 MP4 or ProRes MOV.' : ''));
+    const resOk = v.width === +P.width && v.height === +P.height;
+    add('Video', 'Resolution', `${P.width} x ${P.height}`, `${v.width} x ${v.height}`, resOk ? 'pass' : 'fail',
+      resOk ? '' : `Re-export at ${P.width} x ${P.height} from the master. Do not upscale a smaller file.`);
+    const darOk = v.dar != null && Math.abs(v.dar - 16 / 9) < 0.01;
+    add('Video', 'Display aspect ratio', '16:9', v.dar ? `${v.dar.toFixed(3)}:1` : 'Unknown', darOk ? 'pass' : 'fail',
+      darOk ? '' : 'Display aspect must be 16:9 with square pixels.');
+    const fpsList = numList(P.fps);
+    const fpsOk = v.fps != null && fpsList.some(x => Math.abs(x - v.fps) < 0.01);
+    add('Video', 'Frame rate', fpsList.join(', ') + ' fps', v.fps != null ? `${(+v.fps).toFixed(3)} fps` : 'Unknown', fpsOk ? 'pass' : 'fail',
+      fpsOk ? '' : 'Re-export at the native frame rate of the master (23.976, 25 or 29.97). Remove any pull-down.');
+    const metaVfr = /^v/i.test(v.fpsMode || '');
+    const detVfr = deepOk && d.vfr && d.vfr.ratio > 0.01;
+    const vfr = metaVfr || detVfr;
+    const vfrPct = deepOk && d.vfr ? ` (${(d.vfr.ratio * 100).toFixed(1)}% of frames off-cadence)` : '';
+    add('Video', 'Frame rate mode', 'Constant (CFR)', vfr ? `Variable${v.fpsMin ? `, ${v.fpsMin} to ${v.fpsMax} fps` : ''}${vfrPct}` : (v.fpsMode || deepOk ? 'Constant' + vfrPct : 'Unknown'),
+      vfr ? 'fail' : (v.fpsMode || deepOk) ? 'pass' : 'skip', vfr ? 'Re-export with a constant frame rate. Screen recordings and phone footage are often VFR.' : '');
+    // Interlace: metadata flag or idet detection
+    let ilStatus = 'pass', ilActual = v.scanType || 'Progressive';
+    const metaIl = /interlac|mbaff/i.test(v.scanType);
+    let pct = null;
+    if (deepOk && d.idet) { const i = d.idet, tot = i.tff + i.bff + i.prog; pct = tot ? 100 * (i.tff + i.bff) / tot : 0; }
+    if (metaIl || (pct != null && pct >= +P.interlacePct)) { ilStatus = 'fail'; ilActual = `${metaIl ? 'Flagged ' + v.scanType : 'Progressive flag'}${pct != null ? `, ${pct.toFixed(0)}% frames detected interlaced` : ''}`; }
+    else if (pct != null) ilActual = `Progressive (${pct.toFixed(0)}% interlaced frames detected)`;
+    add('Video', 'Scan type', 'Progressive', ilActual, ilStatus, ilStatus === 'fail' ? 'Re-encode from the master using an auto-adaptive de-interlace filter.' : '');
+    // Bitrate
+    const mbps = v.bitrate != null ? v.bitrate / 1e6 : null;
+    if (isProRes) add('Video', 'Video bitrate', `Above ${P.minVideoMbps} Mbps (waived for ProRes)`, mbps != null ? `${f1(mbps)} Mbps` : 'Unknown', 'na');
+    else add('Video', 'Video bitrate', `Above ${P.minVideoMbps} Mbps`, mbps != null ? `${f1(mbps)} Mbps` : 'Unknown',
+      mbps == null ? 'skip' : mbps >= +P.minVideoMbps ? 'pass' : 'warn', mbps != null && mbps < +P.minVideoMbps ? `Re-export at ${P.minVideoMbps} Mbps or higher from the master.` : '');
+    if (+P.requireCBR && !isProRes) {
+      const cbr = /^c/i.test(v.bitrateMode);
+      add('Video', 'Bitrate mode', 'Constant (CBR)', v.bitrateMode || 'Not declared', cbr ? 'pass' : 'warn', cbr ? '' : 'Encode with constant bitrate (CBR). Many encoders default to VBR.');
+    }
+    // Bars
+    if (deepOk && d.crop && v.width && v.height) {
+      const c = d.crop, top = Math.max(0, c.y1), bot = Math.max(0, v.height - 1 - c.y2), lef = Math.max(0, c.x1), rig = Math.max(0, v.width - 1 - c.x2);
+      const th = +P.barsPct / 100;
+      const letter = top >= v.height * th && bot >= v.height * th, pillar = lef >= v.width * th && rig >= v.width * th;
+      const what = letter && pillar ? 'Windowboxed' : letter ? 'Letterboxed' : pillar ? 'Pillarboxed' : 'None';
+      add('Video', 'Black bars', 'None', what === 'None' ? 'None detected' : `${what} (top ${top}, bottom ${bot}, left ${lef}, right ${rig} px)`,
+        what === 'None' ? 'pass' : 'fail', what === 'None' ? '' : 'Picture must fill the full 16:9 frame. Re-export without baked-in bars.');
+    } else add('Video', 'Black bars', 'None', 'Not measured', 'skip');
+    // Head/tail black and slates
+    if (deepOk) {
+      const dur = m.duration || 0;
+      const headB = d.black.filter(b => b.s <= 0.1).reduce((x, b) => Math.max(x, b.e - b.s), 0);
+      const tailB = d.black.filter(b => b.e >= dur - 0.15).reduce((x, b) => Math.max(x, b.e - b.s), 0);
+      const blk = Math.max(headB, tailB) > +P.maxEdgeBlack;
+      add('Video', 'Black at head / tail', `Up to ${P.maxEdgeBlack}s`, `Head ${f1(headB)}s, tail ${f1(tailB)}s`, blk ? 'warn' : 'pass',
+        blk ? 'Trim leading/trailing black so the spot starts and ends on picture.' : '');
+      const isBlack = seg => d.black.some(b => b.s <= seg.s + 0.2 && b.e >= seg.e - 0.2);
+      const slates = d.freeze.filter(f => (f.e - f.s) >= +P.slateMin && !isBlack(f) && (f.s <= 0.2 || f.e >= dur - 0.25));
+      const desc = slates.map(f => `${f.s <= 0.2 ? 'head' : 'tail'} still ${f1(f.e - f.s)}s`).join(', ');
+      add('Video', 'Intro / outro slate', 'None', slates.length ? desc : 'None detected', slates.length ? 'fail' : 'pass',
+        slates.length ? 'A still frame sits at the head or tail. Remove slates and holds; if this is an intentional end card, confirm with the publisher.' : '');
+    } else { add('Video', 'Black at head / tail', `Up to ${P.maxEdgeBlack}s`, 'Not measured', 'skip'); add('Video', 'Intro / outro slate', 'None', 'Not measured', 'skip'); }
+  }
+
+  // Audio
+  if (!m.audioStreams) add('Audio', 'Audio stream', '1 stream', 'None found', 'fail', 'File has no audio track. Even silent spots need a stereo track.');
+  else {
+    add('Audio', 'Audio streams', `Max ${P.maxAudioStreams}`, String(m.audioStreams), m.audioStreams > +P.maxAudioStreams ? 'fail' : 'pass',
+      m.audioStreams > +P.maxAudioStreams ? 'Remove extra audio tracks; deliver one stereo mix.' : '');
+    const codecs = list(P.audioCodecs).map(x => x.toUpperCase());
+    const ac = (a.codec || '').toUpperCase(), isPCM = ac === 'PCM';
+    add('Audio', 'Audio codec', list(P.audioCodecs).join(' (preferred) or '), a.codec || 'Unknown', codecs.includes(ac) ? 'pass' : 'warn',
+      codecs.includes(ac) ? '' : 'Deliver PCM or AAC audio.');
+    const kbps = a.bitrate != null ? a.bitrate / 1000 : null;
+    if (isPCM) add('Audio', 'Audio bitrate', `${P.minAudioKbps} kbps minimum`, kbps ? `${Math.round(kbps)} kbps (PCM)` : 'PCM', 'na');
+    else add('Audio', 'Audio bitrate', `${P.minAudioKbps} kbps minimum`, kbps != null ? `${Math.round(kbps)} kbps` : 'Unknown',
+      kbps == null ? 'skip' : kbps >= +P.minAudioKbps ? 'pass' : 'warn', kbps != null && kbps < +P.minAudioKbps ? `Encode audio at ${P.minAudioKbps} kbps or higher.` : '');
+    if (isPCM) {
+      const okD = numList(P.bitDepths).includes(a.bitDepth);
+      add('Audio', 'Bit depth', numList(P.bitDepths).join(' or ') + '-bit', a.bitDepth ? `${a.bitDepth}-bit` : 'Unknown', okD ? 'pass' : 'fail', okD ? '' : 'Deliver 16 or 24-bit PCM.');
+    } else add('Audio', 'Bit depth', numList(P.bitDepths).join(' or ') + '-bit', 'n/a for ' + (a.codec || 'compressed audio'), 'na');
+    const srOk = a.sampleRate === +P.sampleRate;
+    add('Audio', 'Sample rate', `${+P.sampleRate / 1000} kHz`, a.sampleRate ? `${a.sampleRate / 1000} kHz` : 'Unknown', srOk ? 'pass' : 'fail', srOk ? '' : `Resample audio to ${+P.sampleRate / 1000} kHz.`);
+    const chOk = a.channels === +P.channels;
+    add('Audio', 'Channels', `${P.channels} (stereo)`, a.channels != null ? String(a.channels) : 'Unknown', chOk ? 'pass' : 'fail', chOk ? '' : 'Deliver a 2-channel stereo mix (no mono, no 5.1).');
+    if (deepOk && d.loudness != null) {
+      const lo = +P.loudTarget - +P.loudTol, hi = +P.loudTarget + +P.loudTol;
+      const ok = d.loudness >= lo && d.loudness <= hi;
+      add('Audio', 'Loudness', `${P.loudTarget} LKFS ±${P.loudTol}`, `${f1(d.loudness)} LKFS`, ok ? 'pass' : 'warn',
+        ok ? '' : `Mix is ${d.loudness > hi ? 'too loud' : 'too quiet'}. Normalize to ${P.loudTarget} LKFS (ITU BS.1770).`);
+    } else add('Audio', 'Loudness', `${P.loudTarget} LKFS ±${P.loudTol}`, 'Not measured', 'skip');
+    if (deepOk && d.truePeak != null) {
+      const max = num(P.tpMax), min = num(P.tpMin);
+      const hot = max != null && d.truePeak > max, low = min != null && d.truePeak < min;
+      add('Audio', 'True peak', min != null ? `${min} to ${max} dBTP` : `${max} dBTP max`, `${f1(d.truePeak)} dBTP`, hot || low ? 'warn' : 'pass',
+        hot ? `Peaks are too hot. Limit true peak to ${max} dBTP.` : low ? `Peaks are below the ${min} dBTP floor; check the mix level.` : '');
+    } else add('Audio', 'True peak', `${P.tpMax} dBTP max`, 'Not measured', 'skip');
+    if (deepOk) {
+      const longest = d.silences.reduce((x, s) => Math.max(x, s.e - s.s), 0);
+      const where = d.silences.find(s => s.e - s.s === longest);
+      add('Audio', 'Silence', `No gap over ${P.maxSilence}s`, longest ? `Longest ${f1(longest)}s${where ? ` at ${f1(where.s)}s` : ''}` : 'None over 0.5s',
+        longest > +P.maxSilence ? 'warn' : 'pass', longest > +P.maxSilence ? 'Silent stretch is longer than allowed. Fill with audio or confirm it is intentional.' : '');
+    } else add('Audio', 'Silence', `No gap over ${P.maxSilence}s`, 'Not measured', 'skip');
+  }
+  const overall = C.some(c => c.status === 'fail') ? 'fail' : C.some(c => c.status === 'warn') ? 'warn' : 'pass';
+  return { checks: C, overall };
+}
+
+/* ---------------- Processing queue ---------------- */
+let running = false;
+function addFiles(files) {
+  clearDemo();
+  for (const f of files) {
+    if (!/\.(mp4|mov|m4v|mxf|webm|mkv|avi|mpg|mpeg|ts)$/i.test(f.name) && !/^video\//.test(f.type)) continue;
+    items.push({ id: ++seq, file: f, m: { name: f.name, sizeBytes: f.size }, status: 'queued', progress: 0, stage: 'Queued' });
+  }
+  render(); pump();
+}
+async function pump() {
+  if (running) return;
+  running = true;
+  let it;
+  while ((it = items.find(i => i.status === 'queued'))) {
+    it.status = 'busy'; it.stage = 'Reading metadata'; render();
+    try {
+      it.m = await readMetadata(it.file);
+      render();
+      try {
+        it.m.deep = await runDeep(it, p => { it.progress = p; updateProgress(it); }, s => { it.stage = s; render(); });
+      } catch (e) {
+        console.error(e);
+        it.m.deep = { ok: false, error: String(e?.message || e) };
+        it.error = 'Deep checks could not run: ' + (e?.message || e);
+      }
+      it.status = 'done';
+    } catch (e) {
+      console.error(e);
+      it.status = 'done'; it.error = 'Could not read this file: ' + (e?.message || e);
+    }
+    render();
+  }
+  running = false;
+}
+
+/* ---------------- Rendering ---------------- */
+function resultOf(it) { return it.status === 'done' && it.m.v !== undefined ? evaluate(it.m, active) : null; }
+
+function factsLine(m) {
+  const p = [];
+  if (m.container) p.push(m.container);
+  if (m.duration != null) p.push(f2(m.duration) + 's');
+  if (m.v) p.push(`${m.v.width}x${m.v.height}`, m.v.fps ? (+m.v.fps).toFixed(3) + ' fps' : '', m.v.codec, m.v.bitrate ? f1(m.v.bitrate / 1e6) + ' Mbps' : '');
+  if (m.a) p.push(`${m.a.codec} ${m.a.channels}ch ${m.a.sampleRate ? m.a.sampleRate / 1000 + 'kHz' : ''}`);
+  if (m.deep?.loudness != null) p.push(f1(m.deep.loudness) + ' LKFS');
+  p.push(f1(m.sizeBytes / 1048576) + ' MB');
+  return p.filter(Boolean).join(' · ');
+}
+
+function render() {
+  const res = items.map(it => ({ it, r: resultOf(it) }));
+  const counts = { all: items.length, pass: 0, warn: 0, fail: 0, busy: 0 };
+  for (const { it, r } of res) { if (r) counts[r.overall]++; else if (it.status !== 'done') counts.busy++; else counts.fail++; }
+  $('#tiles').innerHTML = items.length ? [['all', 'Files'], ['pass', 'Pass'], ['warn', 'Warnings'], ['fail', 'Fail'], ['busy', 'In queue']]
+    .map(([k, l]) => `<button class="tile ${k} ${filter === k ? 'sel' : ''}" data-f="${k}"><div class="n">${counts[k]}</div><div class="l">${l}</div></button>`).join('') : '';
+  $('#btnCsv').disabled = !res.some(x => x.r);
+  $('#btnClear').disabled = !items.length;
+
+  const shown = res.filter(({ it, r }) => filter === 'all' || (filter === 'busy' ? !r && it.status !== 'done' : r?.overall === filter));
+  if (!items.length) { $('#list').innerHTML = '<div class="empty">No files yet. Drop files above, or click <b>Load demo</b> to see sample results.</div>'; return; }
+  $('#list').innerHTML = shown.map(({ it, r }) => {
+    const st = r ? r.overall : it.status === 'done' ? 'fail' : 'busy';
+    const label = r ? { pass: 'Pass', warn: 'Warnings', fail: 'Fail' }[r.overall] : it.status === 'done' ? 'Error' : it.status === 'queued' ? 'Queued' : 'Checking';
+    const chips = r ? r.checks.filter(c => c.status === 'fail' || c.status === 'warn').map(c => `<span class="chip ${c.status}">${esc(c.label)}: ${esc(c.actual)}</span>`).join('') : '';
+    const thumb = it.m.thumb ? `<img class="thumb" src="${it.m.thumb}" alt="">` : `<div class="thumb"></div>`;
+    let body = '';
+    if (r) {
+      let g = '';
+      const rows = r.checks.map(c => {
+        const gr = c.group !== g ? `<tr class="grp"><td colspan="5">${c.group}</td></tr>` : ''; g = c.group;
+        const s = { pass: '✅ Pass', warn: '⚠️ Warn', fail: '❌ Fail', na: 'n/a', skip: 'Not measured' }[c.status];
+        return `${gr}<tr><td>${esc(c.label)}</td><td>${esc(c.expected)}</td><td>${esc(c.actual)}</td><td class="st ${c.status}">${s}</td><td class="fix">${esc(c.fix)}</td></tr>`;
+      }).join('');
+      body = `<table><thead><tr><th>Check</th><th>Spec (${esc(active.name)})</th><th>Found</th><th>Result</th><th>Fix for creative</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="dactions"><button class="btn" data-copy="${it.id}">Copy issues for creative team</button>
+        <span class="small muted">${esc(it.m.containerRaw || '')}</span></div>`;
+    }
+    return `<div class="card ${st} ${it.open ? 'open' : ''}" data-id="${it.id}">
+      <div class="head" data-toggle="${it.id}">${thumb}
+        <div><div class="fname">${esc(it.m.name)}${it.demo ? ' <span class="chip">Demo</span>' : ''}</div>
+          <div class="facts">${it.status === 'done' ? esc(factsLine(it.m)) : esc(it.stage)}</div>
+          ${it.error ? `<div class="facts" style="color:var(--bad-ink)">${esc(it.error)}</div>` : ''}
+          ${chips ? `<div class="chips">${chips}</div>` : ''}
+          ${it.status !== 'done' ? `<div class="prog"><div id="pg${it.id}" style="width:${Math.round(it.progress * 100)}%"></div></div>` : ''}
+        </div>
+        <span class="badge ${st}">${label}</span></div>
+      <div class="detail">${body}</div></div>`;
+  }).join('') || '<div class="empty">No files match this filter.</div>';
+}
+function updateProgress(it) { const el = document.getElementById('pg' + it.id); if (el) el.style.width = Math.round(it.progress * 100) + '%'; }
+
+/* ---------------- Copy / CSV ---------------- */
+function issuesText(it) {
+  const r = resultOf(it); if (!r) return '';
+  const bad = r.checks.filter(c => c.status === 'fail' || c.status === 'warn');
+  const lines = [`File: ${it.m.name}`, `Spec: ${active.name}`, `Result: ${{ pass: 'Pass', warn: 'Pass with warnings', fail: 'Fail' }[r.overall]}`, ''];
+  if (!bad.length) lines.push('No issues found.');
+  for (const c of bad) lines.push(`${c.status === 'fail' ? 'FAIL' : 'WARN'}: ${c.label}. Spec: ${c.expected}. Found: ${c.actual}.${c.fix ? ' Fix: ' + c.fix : ''}`);
+  return lines.join('\n');
+}
+function csvCell(v) { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function exportCsv() {
+  const done = items.map(it => ({ it, r: resultOf(it) })).filter(x => x.r);
+  if (!done.length) return;
+  const labels = done[0].r.checks.map(c => c.label);
+  const head = ['File', 'Overall', 'Spec profile', 'Fails', 'Warnings', 'Size MB', 'Duration s', 'Container', 'Video codec', 'Width', 'Height', 'FPS', 'Video Mbps',
+    'Audio codec', 'Channels', 'Sample rate', 'Loudness LKFS', 'True peak dBTP', ...labels.flatMap(l => [l + ' result', l + ' found']), 'Issues'];
+  const rows = done.map(({ it, r }) => {
+    const m = it.m, by = Object.fromEntries(r.checks.map(c => [c.label, c]));
+    return [m.name, r.overall.toUpperCase(), active.name, r.checks.filter(c => c.status === 'fail').length, r.checks.filter(c => c.status === 'warn').length,
+      f2(m.sizeBytes / 1048576), m.duration != null ? f2(m.duration) : '', m.container, m.v?.codec, m.v?.width, m.v?.height, m.v?.fps, m.v?.bitrate ? f2(m.v.bitrate / 1e6) : '',
+      m.a?.codec, m.a?.channels, m.a?.sampleRate, m.deep?.loudness ?? '', m.deep?.truePeak ?? '',
+      ...labels.flatMap(l => [by[l]?.status ?? '', by[l]?.actual ?? '']),
+      r.checks.filter(c => c.status === 'fail' || c.status === 'warn').map(c => `${c.status.toUpperCase()} ${c.label}: ${c.actual}`).join('; ')];
+  });
+  const csv = [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
+  a.download = `video-spec-check_${active.id}_${new Date().toLocaleDateString('en-CA')}.csv`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------------- Profiles UI ---------------- */
+function renderProfiles() {
+  $('#profile').innerHTML = profiles.map(p => `<option value="${p.id}" ${p.id === active.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  $('#threshName').textContent = active.name;
+  $('#tgrid').innerHTML = FIELDS.map(([k, l]) => `<label>${esc(l)}<input data-k="${k}" value="${esc(active[k])}"></label>`).join('');
+}
+$('#profile').addEventListener('change', e => { active = { ...profiles.find(p => p.id === e.target.value) }; store.set('profile', active.id); renderProfiles(); render(); });
+$('#tgrid').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; active[k] = e.target.value; render(); });
+$('#btnThresh').addEventListener('click', () => $('#thresh').classList.toggle('on'));
+$('#btnReset').addEventListener('click', () => { active = { ...profiles.find(p => p.id === active.id) }; renderProfiles(); render(); });
+$('#btnCustom').addEventListener('click', () => {
+  const custom = { ...active, id: 'custom', name: 'Custom' };
+  profiles = profiles.filter(p => p.id !== 'custom').concat(custom);
+  store.set('custom', custom); active = { ...custom }; store.set('profile', 'custom'); renderProfiles(); render();
+});
+
+/* ---------------- Demo ---------------- */
+function clearDemo() {
+  for (let i = items.length - 1; i >= 0; i--) if (items[i].demo) items.splice(i, 1);
+  $('#banner').classList.remove('on');
+}
+$('#btnDemo').addEventListener('click', async () => {
+  const { default: demo } = await import('./demo-data.js');
+  clearDemo();
+  for (const m of demo) items.push({ id: ++seq, m: structuredClone(m), status: 'done', progress: 1, demo: true });
+  $('#banner').innerHTML = '<b>Demo results.</b> These are real results from four sample files made to test the tool (one compliant, one built to fail nearly every check, one variable frame rate, one ProRes master). Switch the spec profile or edit thresholds to see results change. Dropping your own files clears the demo.';
+  $('#banner').classList.add('on');
+  render();
+});
+
+/* ---------------- Events ---------------- */
+const drop = $('#drop'), input = $('#file');
+drop.addEventListener('click', () => input.click());
+drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+input.addEventListener('change', () => { addFiles([...input.files]); input.value = ''; });
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => addFiles([...e.dataTransfer.files]));
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => e.preventDefault());
+$('#tiles').addEventListener('click', e => { const t = e.target.closest('[data-f]'); if (!t) return; filter = t.dataset.f === filter ? 'all' : t.dataset.f; render(); });
+$('#list').addEventListener('click', async e => {
+  const cp = e.target.closest('[data-copy]');
+  if (cp) {
+    const it = items.find(i => i.id === +cp.dataset.copy);
+    try { await navigator.clipboard.writeText(issuesText(it)); cp.textContent = 'Copied'; } catch { cp.textContent = 'Copy failed'; }
+    setTimeout(() => { cp.textContent = 'Copy issues for creative team'; }, 1500);
+    return;
+  }
+  const h = e.target.closest('[data-toggle]');
+  if (h) { const it = items.find(i => i.id === +h.dataset.toggle); if (it?.status === 'done') { it.open = !it.open; render(); } }
+});
+$('#btnCsv').addEventListener('click', exportCsv);
+$('#btnClear').addEventListener('click', () => { for (let i = items.length - 1; i >= 0; i--) if (items[i].status !== 'busy') items.splice(i, 1); $('#banner').classList.remove('on'); filter = 'all'; render(); });
+
+renderProfiles(); render();
+window.__vv = { items, evaluate, get active() { return active; } };
