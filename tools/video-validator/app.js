@@ -446,24 +446,28 @@ function render() {
 
   const shown = res.filter(({ it, r }) => filter === 'all' || (filter === 'busy' ? !r && it.status !== 'done' : r?.overall === filter));
   if (!items.length) { $('#list').innerHTML = '<div class="empty">No files yet. Drop files above, or click <b>Load demo</b> to see sample results.</div>'; return; }
-  $('#list').innerHTML = shown.map(({ it, r }) => {
+  if (!shown.length) { $('#list').innerHTML = '<div class="empty">No files match this filter.</div>'; return; }
+  const cards = shown.map(({ it, r }) => {
     const st = r ? r.overall : it.status === 'done' ? 'fail' : 'busy';
     const label = r ? { pass: 'Pass', warn: 'Warnings', fail: 'Fail' }[r.overall] : it.status === 'done' ? 'Error' : it.status === 'queued' ? 'Queued' : 'Checking';
     const chips = r ? r.checks.filter(c => c.status === 'fail' || c.status === 'warn').map(c => `<span class="chip ${c.status}">${esc(c.label)}: ${esc(c.actual)}</span>`).join('') : '';
     const thumb = it.m.thumb ? `<img class="thumb" src="${it.m.thumb}" alt="">` : `<div class="thumb"></div>`;
     let body = '';
-    if (r) {
+    if (r && it.open) {
       let g = '';
       const rows = r.checks.map(c => {
         const gr = c.group !== g ? `<tr class="grp"><td colspan="5">${c.group}</td></tr>` : ''; g = c.group;
         const s = { pass: '✅ Pass', warn: '⚠️ Warn', fail: '❌ Fail', na: 'n/a', skip: 'Not measured' }[c.status];
         return `${gr}<tr><td>${esc(c.label)}</td><td>${esc(c.expected)}</td><td>${esc(c.actual)}${c.imgs?.length ? `<div class="stills">${c.imgs.map(u => `<img class="still" src="${u}" alt="Still frame">`).join('')}</div>` : ''}</td><td class="st ${c.status}">${s}</td><td class="fix">${esc(c.fix)}</td></tr>`;
       }).join('');
-      body = `<table><thead><tr><th>Check</th><th>Spec (${esc(active.name)})</th><th>Found</th><th>Result</th><th>Fix for creative</th></tr></thead><tbody>${rows}</tbody></table>
+      const player = it.file
+        ? `<div class="player"><video controls preload="metadata" playsinline src="${playerUrl(it)}"></video><div class="perr small muted">This browser can't show the picture for this file's codec (common with ProRes MOV; Safari on a Mac usually can). The checks below still ran; use the frame grabs to review.</div></div>`
+        : `<div class="player"><img src="${it.m.thumb || ''}" alt=""><div class="small muted">Preview isn't available for demo results. Drop a real file to watch it here.</div></div>`;
+      body = `${player}<table><thead><tr><th>Check</th><th>Spec (${esc(active.name)})</th><th>Found</th><th>Result</th><th>Fix for creative</th></tr></thead><tbody>${rows}</tbody></table>
         <div class="dactions"><button class="btn" data-copy="${it.id}">Copy issues for creative team</button>
         <span class="small muted">${esc(it.m.containerRaw || '')}</span></div>`;
     }
-    return `<div class="card ${st} ${it.open ? 'open' : ''}" data-id="${it.id}">
+    const html = `<div class="card ${st} ${it.open ? 'open' : ''}" data-id="${it.id}">
       <div class="head" data-toggle="${it.id}">${thumb}
         <div><div class="fname">${esc(it.m.name)}${it.demo ? ' <span class="chip">Demo</span>' : ''}</div>
           ${it.m.folder ? `<div class="facts">📁 ${esc(it.m.folder)}</div>` : ''}
@@ -474,8 +478,21 @@ function render() {
         </div>
         <span class="badge ${st}">${label}</span></div>
       <div class="detail">${body}</div></div>`;
-  }).join('') || '<div class="empty">No files match this filter.</div>';
+    return { id: String(it.id), html };
+  });
+  // Only replace cards whose content changed, so a video that's playing isn't restarted by other files updating.
+  const list = $('#list');
+  const existing = new Map([...list.children].filter(n => n.dataset.id).map(n => [n.dataset.id, n]));
+  const nodes = cards.map(({ id, html }) => {
+    const old = existing.get(id);
+    if (old && old.__html === html) return old;
+    const t = document.createElement('template'); t.innerHTML = html.trim();
+    const n = t.content.firstElementChild; n.__html = html; return n;
+  });
+  nodes.forEach((n, i) => { if (list.children[i] !== n) list.insertBefore(n, list.children[i] || null); });
+  while (list.children.length > nodes.length) list.lastElementChild.remove();
 }
+function playerUrl(it) { if (!it.url) it.url = URL.createObjectURL(it.file); return it.url; }
 function updateProgress(it) { const el = document.getElementById('pg' + it.id); if (el) el.style.width = Math.round(it.progress * 100) + '%'; }
 
 /* ---------------- Copy / CSV ---------------- */
@@ -565,8 +582,11 @@ $('#list').addEventListener('click', async e => {
   const h = e.target.closest('[data-toggle]');
   if (h) { const it = items.find(i => i.id === +h.dataset.toggle); if (it?.status === 'done') { it.open = !it.open; render(); } }
 });
+// Can't-play detection: an error, or (ProRes in Chrome) metadata loads but there's no picture.
+$('#list').addEventListener('error', e => { if (e.target.tagName === 'VIDEO') e.target.closest('.player')?.classList.add('noplay'); }, true);
+$('#list').addEventListener('loadedmetadata', e => { const v = e.target; if (v.tagName === 'VIDEO' && !v.videoWidth) v.closest('.player')?.classList.add('noplay'); }, true);
 $('#btnCsv').addEventListener('click', exportCsv);
-$('#btnClear').addEventListener('click', () => { for (let i = items.length - 1; i >= 0; i--) if (items[i].status !== 'busy') items.splice(i, 1); $('#banner').classList.remove('on'); filter = 'all'; render(); });
+$('#btnClear').addEventListener('click', () => { for (let i = items.length - 1; i >= 0; i--) if (items[i].status !== 'busy') { if (items[i].url) URL.revokeObjectURL(items[i].url); items.splice(i, 1); } $('#banner').classList.remove('on'); filter = 'all'; render(); });
 
 renderProfiles(); render();
 window.__vv = { items, evaluate, get active() { return active; } };

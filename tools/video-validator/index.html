@@ -84,6 +84,10 @@ td.st { white-space: nowrap; font-weight: 600; }
 td.st.pass { color: var(--good-ink); } td.st.warn { color: var(--warn-ink); } td.st.fail { color: var(--bad-ink); } td.st.na, td.st.skip { color: var(--muted); font-weight: 400; }
 tr.grp td { background: var(--surface-2); font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); }
 .fix { color: var(--ink-2); font-size: 12.5px; }
+.player { margin: 0 0 14px; max-width: 560px; }
+.player video, .player img { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 8px; display: block; }
+.player .perr { display: none; margin-top: 6px; }
+.player.noplay video { display: none; } .player.noplay .perr { display: block; }
 .stills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .still { width: 160px; border-radius: 4px; display: block; border: 1px solid var(--ring); }
 .dactions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
