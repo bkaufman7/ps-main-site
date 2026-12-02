@@ -447,6 +447,8 @@ function render() {
   $('#tiles').innerHTML = items.length ? [['all', 'Files'], ['pass', 'Pass'], ['warn', 'Warnings'], ['fail', 'Fail'], ['busy', 'In queue']]
     .map(([k, l]) => `<button class="tile ${k} ${filter === k ? 'sel' : ''}" data-f="${k}"><div class="n">${counts[k]}</div><div class="l">${l}</div></button>`).join('') : '';
   $('#btnCsv').disabled = !res.some(x => x.r);
+  $('#btnShare').disabled = !res.some(x => x.r);
+  if ($('#sharePanel').classList.contains('on')) updateShareSummary();
   $('#btnClear').disabled = !items.length;
 
   const shown = res.filter(({ it, r }) => filter === 'all' || (filter === 'busy' ? !r && it.status !== 'done' : r?.overall === filter));
@@ -530,6 +532,109 @@ function exportCsv() {
   a.download = `video-spec-check_${active.id}_${new Date().toLocaleDateString('en-CA')}.csv`;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+
+/* ---------------- Share report ---------------- */
+// A read-only report (report.html) for teammates or clients. Two forms from the same data:
+//  - Link: results compressed into the URL fragment (#r=1.<data>). The fragment is never sent to the server,
+//    so nothing is stored or uploaded. No images, to keep the link short enough to paste into email or chat.
+//  - Download: report.html with the data (including thumbnails and frame grabs) embedded, as one offline file.
+// The report stores the evaluated checks, not raw measurements, so it shows exactly what the sender saw.
+const LONG_LINK = 8000; // characters; some email clients and chat apps cut links around this length
+
+function shareRows() {
+  const issuesOnly = $('#shareIssuesOnly').checked;
+  return items.map(it => ({ it, r: resultOf(it) })).filter(x => x.r && (!issuesOnly || x.r.overall !== 'pass'));
+}
+function buildReport(withImages) {
+  return {
+    v: 1, at: new Date().toISOString(), spec: active.name, src: active.source || '',
+    by: $('#shareBy').value.trim(), note: $('#shareNote').value.trim(),
+    files: shareRows().map(({ it, r }) => {
+      const f = { n: it.m.name, x: factsLine(it.m), o: r.overall, c: r.checks.map(c => {
+        const row = [c.group, c.label, c.expected, c.actual, c.status, c.fix || ''];
+        if (withImages && c.imgs?.length) row.push(c.imgs);
+        return row;
+      }) };
+      if (it.m.folder) f.f = it.m.folder;
+      if (it.demo) f.d = 1;
+      if (it.error) f.e = it.error;
+      if (withImages && it.m.thumb) f.th = it.m.thumb;
+      return f;
+    }),
+  };
+}
+function toB64url(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function shareLink() {
+  const stream = new Blob([JSON.stringify(buildReport(false))]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  return new URL('report.html', BASE).href + '#r=1.' + toB64url(bytes);
+}
+async function shareHtml() {
+  const res = await fetch(new URL('report.html', BASE).href, { cache: 'no-store' });
+  if (!res.ok) throw new Error('Could not load the report template (' + res.status + ').');
+  const tpl = await res.text();
+  if (!tpl.includes('<!--REPORT_DATA-->')) throw new Error('The report template is missing its data slot.');
+  // Escape "<" so nothing in file names or notes can close the script tag.
+  const json = JSON.stringify(buildReport(true)).replace(/</g, '\\u003c');
+  return tpl.replace('<!--REPORT_DATA-->', () => `<script>window.__REPORT__ = ${json};</script>`);
+}
+function updateShareSummary() {
+  const rows = shareRows();
+  const n = { pass: 0, warn: 0, fail: 0 }; rows.forEach(x => n[x.r.overall]++);
+  const total = items.filter(it => resultOf(it)).length;
+  $('#shareSummary').textContent = rows.length
+    ? `${rows.length} of ${total} file${total === 1 ? '' : 's'}: ${n.pass} pass, ${n.warn} warnings, ${n.fail} fail · spec ${active.name}`
+    : 'No files to include. Untick "Only include files with warnings or fails", or check some files first.';
+  ['#btnShareLink', '#btnShareOpen', '#btnShareHtml'].forEach(s => { $(s).disabled = !rows.length; });
+}
+function shareMsg(t, kind = '') { const el = $('#shareMsg'); el.textContent = t; el.className = 'small ' + kind; }
+function setShareOpen(on) {
+  $('#sharePanel').classList.toggle('on', on);
+  $('#btnShare').classList.toggle('primary', on);
+  if (on) { if (!$('#shareBy').value) $('#shareBy').value = store.get('name') || ''; updateShareSummary(); shareMsg(''); }
+}
+async function copyToClipboard(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch { /* fall back */ }
+  const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch { /* ignore */ }
+  ta.remove(); return ok;
+}
+$('#btnShare').addEventListener('click', () => setShareOpen(!$('#sharePanel').classList.contains('on')));
+$('#btnCloseShare').addEventListener('click', () => setShareOpen(false));
+$('#shareIssuesOnly').addEventListener('change', updateShareSummary);
+$('#shareBy').addEventListener('change', e => { if (e.target.value.trim()) store.set('name', e.target.value.trim()); });
+$('#btnShareLink').addEventListener('click', async () => {
+  try {
+    const url = await shareLink();
+    const ok = await copyToClipboard(url);
+    const size = `${url.length.toLocaleString()} characters`;
+    if (!ok) { prompt('Copy this link:', url); return; }
+    if (url.length > LONG_LINK) shareMsg(`Link copied, but it's long (${size}). Some email apps cut long links; if it won't open for the recipient, send the downloadable report instead.`, 'warn');
+    else shareMsg(`Link copied (${size}). Paste it into an email or chat. Anyone with the link can open this report.`, 'ok');
+  } catch (e) { shareMsg('Could not make the link: ' + (e?.message || e), 'err'); }
+});
+$('#btnShareOpen').addEventListener('click', async () => {
+  const w = window.open('', '_blank'); // open during the click so popup blockers allow it, then point it at the report
+  try {
+    const url = await shareLink();
+    if (w) { w.opener = null; w.location.href = url; } else location.href = url;
+  } catch (e) { w?.close(); shareMsg('Could not open the preview: ' + (e?.message || e), 'err'); }
+});
+$('#btnShareHtml').addEventListener('click', async () => {
+  try {
+    const html = await shareHtml();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    a.download = `video-qa-report_${(active.name || 'spec').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '')}_${new Date().toLocaleDateString('en-CA')}.html`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    shareMsg(`Downloaded ${a.download} (${(html.length / 1024).toFixed(0)} KB). Attach it to an email; it opens in any browser.`, 'ok');
+  } catch (e) { shareMsg('Could not build the report file: ' + (e?.message || e), 'err'); }
+});
 
 /* ---------------- Spec profiles: shared list + editor ---------------- */
 const isReady = p => p.status === 'Ready';
