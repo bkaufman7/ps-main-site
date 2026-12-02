@@ -14,7 +14,7 @@ const HULU = {
   width: 1920, height: 1080, fps: '23.976,25,29.97', minVideoMbps: 15, requireCBR: 1,
   audioCodecs: 'PCM,AAC', minAudioKbps: 192, bitDepths: '16,24', sampleRate: 48000, channels: 2, maxAudioStreams: 1,
   loudTarget: -24, loudTol: 2, tpMax: -6, tpMin: -9, maxSilence: 1.5,
-  maxEdgeBlack: 0.5, slateMin: 1.0, barsPct: 1.0, interlacePct: 25,
+  maxEdgeBlack: 0.5, slateMin: 1.0, endCardMax: 10, barsPct: 1.0, interlacePct: 25,
 };
 const BUILTIN = [
   HULU,
@@ -29,7 +29,7 @@ const FIELDS = [
   ['bitDepths', 'Allowed audio bit depths (PCM)'], ['sampleRate', 'Sample rate (Hz)'], ['channels', 'Audio channels'],
   ['maxAudioStreams', 'Max audio streams'], ['loudTarget', 'Loudness target (LKFS)'], ['loudTol', 'Loudness tolerance (±)'],
   ['tpMax', 'True peak max (dBTP)'], ['tpMin', 'True peak min (dBTP, blank = none)'], ['maxSilence', 'Longest silence allowed (s)'],
-  ['maxEdgeBlack', 'Black at head/tail allowed (s)'], ['slateMin', 'Still frame at head/tail counted as slate (s)'],
+  ['maxEdgeBlack', 'Black at head/tail allowed (s)'], ['slateMin', 'Still frame at head/tail flagged at (s)'], ['endCardMax', 'End card still: fail above (s, blank = never)'],
   ['barsPct', 'Bars: min edge size (% of frame)'], ['interlacePct', 'Interlaced frames to flag (%)'],
 ];
 
@@ -139,6 +139,11 @@ function parseDeep(lines, duration) {
   return out;
 }
 
+async function jpgDataUrl(inst, file) {
+  const data = await inst.readFile(file);
+  try { await inst.deleteFile(file); } catch { /* ignore */ }
+  return new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(new Blob([data], { type: 'image/jpeg' })); });
+}
 async function runDeep(item, onProgress, onStage) {
   const { file, m } = item;
   const inst = await getFFmpeg(onStage);
@@ -164,13 +169,20 @@ async function runDeep(item, onProgress, onStage) {
     if (chains.length) await inst.exec(['-hide_banner', '-nostats', '-i', path, '-filter_complex', chains.join(';'), ...maps, '-f', 'null', '-']);
     const deep = parseDeep(lines, m.duration);
     deep.ok = true;
+    // Frame grab of each head/tail still so reviewers can see if it's a logo card or a slate
+    deep.stillImgs = {};
+    for (const f of edgeStills(deep.freeze, m.duration).slice(0, 2)) {
+      try {
+        const t = f.s + Math.min(1, (f.e - f.s) / 2);
+        await inst.exec(['-hide_banner', '-ss', String(t), '-i', path, '-frames:v', '1', '-vf', 'scale=240:-2', '-q:v', '6', '/still.jpg']);
+        deep.stillImgs[f.s.toFixed(2)] = await jpgDataUrl(inst, '/still.jpg');
+      } catch { /* optional */ }
+    }
     if (m.v) {
       try {
         const t = Math.max(0, (m.duration || 2) / 2);
         await inst.exec(['-hide_banner', '-ss', String(t), '-i', path, '-frames:v', '1', '-vf', 'scale=320:-2', '-q:v', '6', '/thumb.jpg']);
-        const data = await inst.readFile('/thumb.jpg');
-        m.thumb = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(new Blob([data], { type: 'image/jpeg' })); });
-        await inst.deleteFile('/thumb.jpg');
+        m.thumb = await jpgDataUrl(inst, '/thumb.jpg');
       } catch { /* thumbnail is optional */ }
     }
     return deep;
@@ -181,9 +193,18 @@ async function runDeep(item, onProgress, onStage) {
 }
 
 /* ---------------- Rules ---------------- */
+// Merge back-to-back still stretches (a logo settling in shows up as several) and keep the ones touching the head or tail.
+function edgeStills(freeze, dur) {
+  const merged = [];
+  for (const f of [...(freeze || [])].sort((a, b) => a.s - b.s)) {
+    const last = merged[merged.length - 1];
+    if (last && f.s - last.e <= 0.15) last.e = Math.max(last.e, f.e); else merged.push({ s: f.s, e: f.e });
+  }
+  return merged.filter(f => f.s <= 0.2 || f.e >= (dur || 0) - 0.25);
+}
 function evaluate(m, P) {
   const C = [];
-  const add = (group, label, expected, actual, status, fix = '') => C.push({ group, label, expected, actual, status, fix });
+  const add = (group, label, expected, actual, status, fix = '', img = null) => C.push({ group, label, expected, actual, status, fix, img });
   const v = m.v, a = m.a, d = m.deep || {};
   const deepOk = !!d.ok;
 
@@ -262,11 +283,17 @@ function evaluate(m, P) {
       add('Video', 'Black at head / tail', `Up to ${P.maxEdgeBlack}s`, `Head ${f1(headB)}s, tail ${f1(tailB)}s`, blk ? 'warn' : 'pass',
         blk ? 'Trim leading/trailing black so the spot starts and ends on picture.' : '');
       const isBlack = seg => d.black.some(b => b.s <= seg.s + 0.2 && b.e >= seg.e - 0.2);
-      const slates = d.freeze.filter(f => (f.e - f.s) >= +P.slateMin && !isBlack(f) && (f.s <= 0.2 || f.e >= dur - 0.25));
-      const desc = slates.map(f => `${f.s <= 0.2 ? 'head' : 'tail'} still ${f1(f.e - f.s)}s`).join(', ');
-      add('Video', 'Intro / outro slate', 'None', slates.length ? desc : 'None detected', slates.length ? 'fail' : 'pass',
-        slates.length ? 'A still frame sits at the head or tail. Remove slates and holds; if this is an intentional end card, confirm with the publisher.' : '');
-    } else { add('Video', 'Black at head / tail', `Up to ${P.maxEdgeBlack}s`, 'Not measured', 'skip'); add('Video', 'Intro / outro slate', 'None', 'Not measured', 'skip'); }
+      const edge = edgeStills(d.freeze, dur).filter(f => (f.e - f.s) >= +P.slateMin && !isBlack(f));
+      const head = edge.find(f => f.s <= 0.2), tail = edge.find(f => f.e >= dur - 0.25 && f !== head);
+      const img = f => f && d.stillImgs ? d.stillImgs[f.s.toFixed(2)] : null;
+      add('Video', 'Intro slate', 'None', head ? `Still frame ${f1(head.s)}s to ${f1(head.e)}s (${f1(head.e - head.s)}s)` : 'None detected', head ? 'fail' : 'pass',
+        head ? 'Picture holds still at the head, which usually means a slate. Remove it so the spot starts on program.' : '', img(head));
+      const endMax = num(P.endCardMax);
+      const longEnd = tail && endMax != null && (tail.e - tail.s) > endMax;
+      add('Video', 'End card / outro hold', endMax != null ? `Logo or end card OK up to ${endMax}s, review by eye` : 'Review by eye',
+        tail ? `Still frame ${f1(tail.s)}s to ${f1(tail.e)}s (${f1(tail.e - tail.s)}s)` : 'None detected', tail ? (longEnd ? 'fail' : 'warn') : 'pass',
+        tail ? (longEnd ? `Still hold is longer than ${endMax}s, which looks like an outro slate. Confirm with creative.` : 'Picture holds still at the end. Fine if this is the intended logo or end card; make sure it is not a slate.') : '', img(tail));
+    } else { add('Video', 'Black at head / tail', `Up to ${P.maxEdgeBlack}s`, 'Not measured', 'skip'); add('Video', 'Intro slate', 'None', 'Not measured', 'skip'); add('Video', 'End card / outro hold', 'Review by eye', 'Not measured', 'skip'); }
   }
 
   // Audio
@@ -419,7 +446,7 @@ function render() {
       const rows = r.checks.map(c => {
         const gr = c.group !== g ? `<tr class="grp"><td colspan="5">${c.group}</td></tr>` : ''; g = c.group;
         const s = { pass: '✅ Pass', warn: '⚠️ Warn', fail: '❌ Fail', na: 'n/a', skip: 'Not measured' }[c.status];
-        return `${gr}<tr><td>${esc(c.label)}</td><td>${esc(c.expected)}</td><td>${esc(c.actual)}</td><td class="st ${c.status}">${s}</td><td class="fix">${esc(c.fix)}</td></tr>`;
+        return `${gr}<tr><td>${esc(c.label)}</td><td>${esc(c.expected)}</td><td>${esc(c.actual)}${c.img ? `<br><img class="still" src="${c.img}" alt="Still frame">` : ''}</td><td class="st ${c.status}">${s}</td><td class="fix">${esc(c.fix)}</td></tr>`;
       }).join('');
       body = `<table><thead><tr><th>Check</th><th>Spec (${esc(active.name)})</th><th>Found</th><th>Result</th><th>Fix for creative</th></tr></thead><tbody>${rows}</tbody></table>
         <div class="dactions"><button class="btn" data-copy="${it.id}">Copy issues for creative team</button>
