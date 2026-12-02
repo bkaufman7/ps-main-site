@@ -266,8 +266,11 @@ function evaluate(m, P) {
     else add('Video', 'Video bitrate', `Above ${P.minVideoMbps} Mbps`, mbps != null ? `${f1(mbps)} Mbps` : 'Unknown',
       mbps == null ? 'skip' : mbps >= +P.minVideoMbps ? 'pass' : 'warn', mbps != null && mbps < +P.minVideoMbps ? `Re-export at ${P.minVideoMbps} Mbps or higher from the master.` : '');
     if (+P.requireCBR && !isProRes) {
-      const cbr = /^c/i.test(v.bitrateMode);
-      add('Video', 'Bitrate mode', 'Constant (CBR)', v.bitrateMode || 'Not declared', cbr ? 'pass' : 'warn', cbr ? '' : 'Encode with constant bitrate (CBR). Many encoders default to VBR.');
+      // Many MP4s don't record CBR/VBR at all; only flag files that explicitly declare variable bitrate.
+      const mode = v.bitrateMode || '';
+      const vbr = /^v/i.test(mode), cbr = /^c/i.test(mode);
+      add('Video', 'Bitrate mode', 'Constant (CBR)', cbr ? 'CBR' : vbr ? 'VBR' : 'Not recorded in file (can\'t verify)', cbr ? 'pass' : vbr ? 'warn' : 'na',
+        vbr ? 'Encode with constant bitrate (CBR). Many encoders default to VBR.' : '');
     }
     // Bars
     if (deepOk && d.crop && v.width && v.height) {
