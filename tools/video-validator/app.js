@@ -29,7 +29,7 @@ const FIELDS = [
   ['bitDepths', 'Allowed audio bit depths (PCM)'], ['sampleRate', 'Sample rate (Hz)'], ['channels', 'Audio channels'],
   ['maxAudioStreams', 'Max audio streams'], ['loudTarget', 'Loudness target (LKFS)'], ['loudTol', 'Loudness tolerance (±)'],
   ['tpMax', 'True peak max (dBTP)'], ['tpMin', 'True peak min (dBTP, blank = none)'], ['maxSilence', 'Longest silence allowed (s)'],
-  ['maxEdgeBlack', 'Black at head/tail allowed (s)'], ['slateMin', 'Still frame at head/tail flagged at (s)'], ['endCardMax', 'End card still: fail above (s, blank = never)'],
+  ['maxEdgeBlack', 'Black at head/tail allowed (s)'], ['slateMin', 'Still frame at head/tail flagged at (s)'], ['endCardMax', 'End card: fail if one still runs over (s, blank = never)'],
   ['barsPct', 'Bars: min edge size (% of frame)'], ['interlacePct', 'Interlaced frames to flag (%)'],
 ];
 
@@ -171,7 +171,8 @@ async function runDeep(item, onProgress, onStage) {
     deep.ok = true;
     // Frame grab of each head/tail still so reviewers can see if it's a logo card or a slate
     deep.stillImgs = {};
-    for (const f of edgeStills(deep.freeze, m.duration).slice(0, 2)) {
+    const grabs = edgeStills(deep.freeze, m.duration).flatMap(c => c.segs).filter(f => f.e - f.s >= 0.5).slice(0, 6);
+    for (const f of grabs) {
       try {
         const t = f.s + Math.min(1, (f.e - f.s) / 2);
         await inst.exec(['-hide_banner', '-ss', String(t), '-i', path, '-frames:v', '1', '-vf', 'scale=240:-2', '-q:v', '6', '/still.jpg']);
@@ -195,16 +196,19 @@ async function runDeep(item, onProgress, onStage) {
 /* ---------------- Rules ---------------- */
 // Merge back-to-back still stretches (a logo settling in shows up as several) and keep the ones touching the head or tail.
 function edgeStills(freeze, dur) {
-  const merged = [];
+  // Chains of back-to-back still segments touching the head or tail. Each segment is a distinct held image
+  // (freezedetect starts a new one when the picture changes), so segments are judged on their own.
+  const chains = [];
   for (const f of [...(freeze || [])].sort((a, b) => a.s - b.s)) {
-    const last = merged[merged.length - 1];
-    if (last && f.s - last.e <= 0.15) last.e = Math.max(last.e, f.e); else merged.push({ s: f.s, e: f.e });
+    const last = chains[chains.length - 1];
+    if (last && f.s - last.e <= 0.15) { last.e = Math.max(last.e, f.e); last.segs.push({ s: f.s, e: f.e }); }
+    else chains.push({ s: f.s, e: f.e, segs: [{ s: f.s, e: f.e }] });
   }
-  return merged.filter(f => f.s <= 0.2 || f.e >= (dur || 0) - 0.25);
+  return chains.filter(c => c.s <= 0.2 || c.e >= (dur || 0) - 0.25);
 }
 function evaluate(m, P) {
   const C = [];
-  const add = (group, label, expected, actual, status, fix = '', img = null) => C.push({ group, label, expected, actual, status, fix, img });
+  const add = (group, label, expected, actual, status, fix = '', imgs = []) => C.push({ group, label, expected, actual, status, fix, imgs });
   const v = m.v, a = m.a, d = m.deep || {};
   const deepOk = !!d.ok;
 
@@ -283,16 +287,20 @@ function evaluate(m, P) {
       add('Video', 'Black at head / tail', `Up to ${P.maxEdgeBlack}s`, `Head ${f1(headB)}s, tail ${f1(tailB)}s`, blk ? 'warn' : 'pass',
         blk ? 'Trim leading/trailing black so the spot starts and ends on picture.' : '');
       const isBlack = seg => d.black.some(b => b.s <= seg.s + 0.2 && b.e >= seg.e - 0.2);
-      const edge = edgeStills(d.freeze, dur).filter(f => (f.e - f.s) >= +P.slateMin && !isBlack(f));
-      const head = edge.find(f => f.s <= 0.2), tail = edge.find(f => f.e >= dur - 0.25 && f !== head);
-      const img = f => f && d.stillImgs ? d.stillImgs[f.s.toFixed(2)] : null;
-      add('Video', 'Intro slate', 'None', head ? `Still frame ${f1(head.s)}s to ${f1(head.e)}s (${f1(head.e - head.s)}s)` : 'None detected', head ? 'fail' : 'pass',
-        head ? 'Picture holds still at the head, which usually means a slate. Remove it so the spot starts on program.' : '', img(head));
+      const chains = edgeStills(d.freeze, dur);
+      const segsOf = c => c ? c.segs.filter(f => (f.e - f.s) >= +P.slateMin && !isBlack(f)) : [];
+      const headChain = chains.find(c => c.s <= 0.2), tailChain = chains.find(c => c.e >= dur - 0.25 && c !== headChain);
+      const head = segsOf(headChain), tail = segsOf(tailChain);
+      const imgs = segs => d.stillImgs ? segs.map(f => d.stillImgs[f.s.toFixed(2)]).filter(Boolean) : [];
+      const describe = segs => segs.map(f => `${f1(f.s)}s to ${f1(f.e)}s (${f1(f.e - f.s)}s)`).join(', then ');
+      add('Video', 'Intro slate', 'None', head.length ? 'Still frame ' + describe(head) : 'None detected', head.length ? 'fail' : 'pass',
+        head.length ? 'Picture holds still at the head, which usually means a slate. Remove it so the spot starts on program.' : '', imgs(head));
       const endMax = num(P.endCardMax);
-      const longEnd = tail && endMax != null && (tail.e - tail.s) > endMax;
-      add('Video', 'End card / outro hold', endMax != null ? `Logo or end card OK up to ${endMax}s, review by eye` : 'Review by eye',
-        tail ? `Still frame ${f1(tail.s)}s to ${f1(tail.e)}s (${f1(tail.e - tail.s)}s)` : 'None detected', tail ? (longEnd ? 'fail' : 'warn') : 'pass',
-        tail ? (longEnd ? `Still hold is longer than ${endMax}s, which looks like an outro slate. Confirm with creative.` : 'Picture holds still at the end. Fine if this is the intended logo or end card; make sure it is not a slate.') : '', img(tail));
+      const longest = tail.reduce((x, f) => Math.max(x, f.e - f.s), 0);
+      const longEnd = tail.length && endMax != null && longest > endMax + 0.05; // small tolerance for frame rounding
+      add('Video', 'End card / outro hold', endMax != null ? `Each still up to ${endMax}s, review by eye` : 'Review by eye',
+        tail.length ? `${tail.length > 1 ? tail.length + ' stills: ' : 'Still frame '}${describe(tail)}` : 'None detected', tail.length ? (longEnd ? 'fail' : 'warn') : 'pass',
+        tail.length ? (longEnd ? `A single still holds longer than ${endMax}s, which looks like an outro slate. Confirm with creative.` : 'Picture holds still at the end. Fine if this is the intended logo or end card; make sure it is not a slate.') : '', imgs(tail));
     } else { add('Video', 'Black at head / tail', `Up to ${P.maxEdgeBlack}s`, 'Not measured', 'skip'); add('Video', 'Intro slate', 'None', 'Not measured', 'skip'); add('Video', 'End card / outro hold', 'Review by eye', 'Not measured', 'skip'); }
   }
 
@@ -446,7 +454,7 @@ function render() {
       const rows = r.checks.map(c => {
         const gr = c.group !== g ? `<tr class="grp"><td colspan="5">${c.group}</td></tr>` : ''; g = c.group;
         const s = { pass: '✅ Pass', warn: '⚠️ Warn', fail: '❌ Fail', na: 'n/a', skip: 'Not measured' }[c.status];
-        return `${gr}<tr><td>${esc(c.label)}</td><td>${esc(c.expected)}</td><td>${esc(c.actual)}${c.img ? `<br><img class="still" src="${c.img}" alt="Still frame">` : ''}</td><td class="st ${c.status}">${s}</td><td class="fix">${esc(c.fix)}</td></tr>`;
+        return `${gr}<tr><td>${esc(c.label)}</td><td>${esc(c.expected)}</td><td>${esc(c.actual)}${c.imgs?.length ? `<div class="stills">${c.imgs.map(u => `<img class="still" src="${u}" alt="Still frame">`).join('')}</div>` : ''}</td><td class="st ${c.status}">${s}</td><td class="fix">${esc(c.fix)}</td></tr>`;
       }).join('');
       body = `<table><thead><tr><th>Check</th><th>Spec (${esc(active.name)})</th><th>Found</th><th>Result</th><th>Fix for creative</th></tr></thead><tbody>${rows}</tbody></table>
         <div class="dactions"><button class="btn" data-copy="${it.id}">Copy issues for creative team</button>
