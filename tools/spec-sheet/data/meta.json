@@ -1,0 +1,29 @@
+{
+ "updated": "2026-12-03",
+ "tabs": [
+  {
+   "id": "social",
+   "file": "social-and-ad-platforms.csv",
+   "title": "Social & ad platforms",
+   "rows": 305,
+   "about": "Creative specs for 25 social and ad platforms, crawled from MediaCheatSheet.com on Dec 2, 2026. Each spec carries the date MediaCheatSheet last reviewed it. 16 rows the site contradicted itself on were checked against the platforms' own pages on Dec 3, 2026.",
+   "source": "https://mediacheatsheet.com/"
+  },
+  {
+   "id": "streaming",
+   "file": "streaming-video.csv",
+   "title": "Streaming video (CTV)",
+   "rows": 36,
+   "about": "Standard video commercial specs and tag rules for Hulu, Disney+, ESPN, Peacock and NBCU programmatic, from each publisher's own spec pages (pulled Dec 3, 2026).",
+   "source": ""
+  },
+  {
+   "id": "iab",
+   "file": "iab-publisher-specs.csv",
+   "title": "IAB standards",
+   "rows": 45,
+   "about": "IAB New Ad Portfolio display sizes (2017) and IAB Tech Lab Ad Format Guidelines for Digital Video and CTV v2.0 (final July 22, 2026).",
+   "source": "https://iabtechlab.com/standards/ctv-ad-portfolio/"
+  }
+ ]
+}

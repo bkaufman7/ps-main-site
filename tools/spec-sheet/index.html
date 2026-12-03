@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Master spec sheet • Platform Solutions</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface: #fcfcfb; --surface-2: #f3f2ee; --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --ring: rgba(11,11,11,0.10); --ring-strong: rgba(11,11,11,0.18);
+  --good-ink: #006300; --good-wash: rgba(12,163,12,0.10);
+  --warn: #fab219; --warn-ink: #8a5a00; --warn-wash: rgba(250,178,25,0.16);
+  --bad-ink: #a32020; --bad-wash: rgba(208,59,59,0.10);
+  --accent: #2a78d6; --accent-wash: rgba(42,120,214,0.10);
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --surface-2: #232322; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --ring: rgba(255,255,255,0.10); --ring-strong: rgba(255,255,255,0.18);
+    --good-ink: #2fc42f; --good-wash: rgba(12,163,12,0.16); --warn-ink: #f5c04a; --warn-wash: rgba(250,178,25,0.14);
+    --bad-ink: #f07272; --bad-wash: rgba(208,59,59,0.18); --accent: #3987e5; --accent-wash: rgba(57,135,229,0.16);
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 var(--font); }
+button, input, select { font: inherit; color: inherit; }
+a { color: var(--accent); }
+h1 { font-size: 26px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -0.01em; }
+.muted { color: var(--muted); } .small { font-size: 12.5px; }
+header.top { position: sticky; top: 0; z-index: 20; background: var(--page); border-bottom: 1px solid var(--ring); }
+.topin, main { max-width: 1400px; margin: 0 auto; padding: 10px 20px; }
+.brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.logo { text-decoration: none; color: inherit; font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.logo i { padding: 0 5px; height: 22px; border-radius: 6px; background: var(--accent); display: inline-grid; place-items: center; color: #fff; font-style: normal; font-size: 12px; }
+.spacer { flex: 1; }
+.btn { border: 1px solid var(--ring-strong); background: var(--surface); padding: 6px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; text-decoration: none; color: var(--ink); display: inline-block; }
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.intro { margin: 18px 0 10px; }
+.intro p { color: var(--ink-2); max-width: 900px; margin: 0 0 6px; }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--ring); margin: 12px 0 0; flex-wrap: wrap; }
+.tab { border: 0; background: none; padding: 8px 14px; cursor: pointer; border-bottom: 2px solid transparent; color: var(--ink-2); font-size: 14px; }
+.tab.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+.tab .n { font-size: 11.5px; color: var(--muted); margin-left: 4px; font-weight: 400; }
+.about { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 12px 14px; margin: 12px 0; }
+.about p { margin: 0 0 4px; color: var(--ink-2); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.filters input[type=search] { border: 1px solid var(--ring-strong); background: var(--surface); border-radius: 8px; padding: 6px 10px; min-width: 260px; }
+.filters select { border: 1px solid var(--ring-strong); background: var(--surface); padding: 6px 8px; border-radius: 8px; max-width: 220px; }
+.filters label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
+.count { font-size: 12.5px; color: var(--muted); margin-left: auto; }
+.tablewrap { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; overflow: auto; max-height: calc(100vh - 260px); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+thead th { position: sticky; top: 0; background: var(--surface-2); z-index: 2; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+thead th[data-sort] { cursor: pointer; }
+thead th[data-sort]:hover { color: var(--ink); }
+tbody tr.row { cursor: pointer; }
+tbody tr.row:hover td { background: var(--surface-2); }
+tr.grp td { background: var(--surface-2); font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); }
+tr.more td { background: var(--page); }
+.dl { display: grid; grid-template-columns: 170px 1fr; gap: 4px 14px; font-size: 13px; padding: 4px 2px 8px; }
+.dl dt { color: var(--muted); } .dl dd { margin: 0; }
+.chip { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--ring); white-space: nowrap; display: inline-block; }
+.chip.ok { background: var(--good-wash); color: var(--good-ink); }
+.chip.warn { background: var(--warn-wash); color: var(--warn-ink); }
+.chip.bad { background: var(--bad-wash); color: var(--bad-ink); }
+.chip.info { background: var(--accent-wash); color: var(--accent); }
+.age { font-size: 11.5px; color: var(--muted); }
+.age.old { color: var(--warn-ink); }
+table.cmp td:first-child, table.cmp th:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; font-weight: 600; min-width: 150px; }
+table.cmp thead th:first-child { z-index: 3; background: var(--surface-2); }
+table.cmp td { min-width: 200px; }
+table.cmp td.wo { background: var(--warn-wash); min-width: 260px; }
+table.cmp tr.meta td { background: var(--surface-2); font-size: 12.5px; }
+.empty { text-align: center; padding: 30px; color: var(--muted); }
+footer { max-width: 1400px; margin: 18px auto 40px; padding: 0 20px; color: var(--muted); font-size: 12px; }
+@media (max-width: 720px) {
+  header.top { position: static; }
+  .filters input[type=search] { min-width: 0; width: 100%; }
+  .count { margin-left: 0; }
+  .dl { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="topin brand">
+    <a class="logo" href="/"><i>PS</i> Platform Solutions</a>
+    <span class="muted">/ Master spec sheet</span>
+    <span class="spacer"></span>
+    <button class="btn" id="btnCsvView" title="Download the rows currently shown on this tab">Download this view (CSV)</button>
+    <a class="btn" id="btnCsvTab" download>Download full tab (CSV)</a>
+    <a class="btn primary" href="../video-validator/">Video Spec Validator</a>
+  </div>
+</header>
+
+<main>
+  <section class="intro">
+    <h1>Master spec sheet</h1>
+    <p>Creative specs for every platform and publisher the team works with, in one place. Search or filter a tab, click a row for every detail and the source link, or download a tab as CSV for Excel or Sheets.</p>
+    <p class="small muted" id="updated"></p>
+  </section>
+
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <div class="about" id="about"></div>
+  <div class="filters" id="filters"></div>
+  <div class="tablewrap" id="tablewrap"><div class="empty">Loading specs...</div></div>
+</main>
+
+<footer>
+  Specs change without notice. Before trafficking, confirm anything borderline against the publisher's own spec page (linked on each row).
+</footer>
+
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>
