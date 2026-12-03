@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>VAST tag QA report • HMI Platform Solutions</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface: #fcfcfb; --surface-2: #f3f2ee; --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --ring: rgba(11,11,11,0.10); --ring-strong: rgba(11,11,11,0.18);
+  --good: #0ca30c; --good-ink: #006300; --good-wash: rgba(12,163,12,0.10);
+  --warn: #fab219; --warn-ink: #8a5a00; --warn-wash: rgba(250,178,25,0.16);
+  --bad: #d03b3b; --bad-ink: #a32020; --bad-wash: rgba(208,59,59,0.10);
+  --accent: #2a78d6; --accent-wash: rgba(42,120,214,0.10);
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --surface-2: #232322; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --ring: rgba(255,255,255,0.10); --ring-strong: rgba(255,255,255,0.18);
+    --good-ink: #2fc42f; --good-wash: rgba(12,163,12,0.16); --warn-ink: #f5c04a; --warn-wash: rgba(250,178,25,0.14);
+    --bad-ink: #f07272; --bad-wash: rgba(208,59,59,0.18); --accent: #3987e5; --accent-wash: rgba(57,135,229,0.16);
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 var(--font); }
+button { font: inherit; color: inherit; }
+h1 { font-size: 24px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -0.01em; }
+p { margin: 0 0 8px; }
+a { color: var(--accent); }
+.muted { color: var(--muted); } .small { font-size: 12.5px; }
+header.top { border-bottom: 1px solid var(--ring); background: var(--page); }
+.topin, main { max-width: 1240px; margin: 0 auto; padding: 10px 20px; }
+.brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.logo { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.logo i { padding: 0 5px; height: 22px; border-radius: 6px; background: var(--accent); display: inline-grid; place-items: center; color: #fff; font-style: normal; font-size: 12px; }
+.spacer { flex: 1; }
+.btn { border: 1px solid var(--ring-strong); background: var(--surface); padding: 6px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.btn:hover { background: var(--surface-2); }
+.intro { margin: 18px 0 14px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--ink-2); margin-top: 6px; }
+.meta b { color: var(--ink); font-weight: 600; }
+.note { margin: 14px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--accent-wash); border: 1px solid var(--ring); white-space: pre-wrap; max-width: 900px; }
+.note .who { display: block; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); margin-bottom: 4px; white-space: normal; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 16px 0 10px; }
+.badge.nc, .card.nc { --na-c: #898781; } .badge.nc { background: var(--surface-2); color: var(--ink-2); } .card.nc { border-left: 4px solid var(--muted); }
+h4 { font-size: 12px; margin: 14px 0 6px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); }
+.tablewrap { overflow-x: auto; }
+td.url { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; word-break: break-all; min-width: 200px; }
+.tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 10px 14px; cursor: pointer; text-align: left; }
+.tile.sel { outline: 2px solid var(--accent); }
+.tile .n { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tile .l { font-size: 12px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; }
+.tile.pass .n { color: var(--good-ink); } .tile.warn .n { color: var(--warn-ink); } .tile.fail .n { color: var(--bad-ink); }
+.bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 10px; }
+.list { display: flex; flex-direction: column; gap: 10px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; overflow: hidden; }
+.card.fail { border-left: 4px solid var(--bad); } .card.warn { border-left: 4px solid var(--warn); } .card.pass { border-left: 4px solid var(--good); }
+.head { display: grid; grid-template-columns: 112px 1fr auto; gap: 14px; padding: 12px 14px; align-items: center; cursor: pointer; }
+.list.nothumb .head { grid-template-columns: 1fr auto; }
+.thumb { width: 112px; aspect-ratio: 16/9; border-radius: 6px; background: var(--surface-2); object-fit: contain; display: block; }
+.fname { font-weight: 600; word-break: break-all; }
+.facts { color: var(--ink-2); font-size: 12.5px; margin-top: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.chip { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--ring); }
+.chip.fail { background: var(--bad-wash); color: var(--bad-ink); }
+.chip.warn { background: var(--warn-wash); color: var(--warn-ink); }
+.badge { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: .04em; }
+.badge.pass { background: var(--good-wash); color: var(--good-ink); } .badge.warn { background: var(--warn-wash); color: var(--warn-ink); }
+.badge.fail { background: var(--bad-wash); color: var(--bad-ink); }
+.detail { display: none; border-top: 1px solid var(--ring); padding: 12px 14px 14px; }
+.card.open .detail { display: block; }
+.preview { max-width: 420px; margin: 0 0 12px; }
+.preview img { width: 100%; aspect-ratio: 16/9; object-fit: contain; background: #000; border-radius: 8px; display: block; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+td.st { white-space: nowrap; font-weight: 600; }
+td.st.pass { color: var(--good-ink); } td.st.warn { color: var(--warn-ink); } td.st.fail { color: var(--bad-ink); } td.st.na, td.st.skip { color: var(--muted); font-weight: 400; }
+tr.grp td { background: var(--surface-2); font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); }
+tr.issue td:first-child { font-weight: 600; }
+.fix { color: var(--ink-2); font-size: 12.5px; }
+.stills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.still { width: 160px; border-radius: 4px; display: block; border: 1px solid var(--ring); }
+.dactions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+.empty { text-align: center; padding: 30px; color: var(--muted); }
+.errbox { max-width: 640px; margin: 40px auto; padding: 20px; border-radius: 12px; background: var(--surface); border: 1px solid var(--ring); }
+footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(--muted); font-size: 12px; }
+@media (max-width: 720px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .head { grid-template-columns: 80px 1fr; } .list.nothumb .head { grid-template-columns: 1fr; }
+  .head .badge { justify-self: start; } .list:not(.nothumb) .head .badge { grid-column: 2; }
+  .thumb { width: 80px; }
+  .detail { overflow-x: auto; }
+}
+@media print {
+  .bar, .tiles, .dactions, .noprint { display: none !important; }
+  .detail { display: block !important; }
+  .card { break-inside: auto; }
+  html, body { background: #fff; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="topin brand">
+    <span class="logo"><i>PS</i> HMI Platform Solutions</span>
+    <span class="muted">/ VAST tag QA report</span>
+    <span class="spacer"></span>
+    <button class="btn noprint" id="btnPrint" hidden>Print / save as PDF</button>
+  </div>
+</header>
+<main id="app"><p class="muted" style="margin-top:24px">Loading report...</p></main>
+<footer id="foot" hidden></footer>
+<!--REPORT_DATA-->
+<script>
+(() => {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safeImg = u => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u) ? u : '';
+  const STATUS = { pass: '✅ Pass', warn: '⚠️ Warn', fail: '❌ Fail', na: 'n/a', skip: 'Not checked' };
+  const OVERALL = { pass: 'Pass', warn: 'Warnings', fail: 'Fail', nc: 'Couldn\'t check' };
+  // Extra tables per tag (wrapper chain, transcodes): { title, head: [...], rows: [[...]] }. Cells that are URLs become links.
+  const tablesHtml = ts => (Array.isArray(ts) ? ts : []).map(t => `<h4>${esc(t.title)}</h4><div class="tablewrap"><table><thead><tr>${(t.head || []).map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${(t.rows || []).map(r => `<tr>${r.map(c => /^https:\/\/\S+$/.test(String(c)) ? `<td class="url"><a href="${esc(c)}" target="_blank" rel="noopener noreferrer">${esc(c)}</a></td>` : `<td${/^https?:/.test(String(c)) ? ' class="url"' : ''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('');
+
+  function fromB64url(s) {
+    const b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
+    const out = new Uint8Array(b.length);
+    for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
+    return out;
+  }
+  async function unpack(s) {
+    const stream = new Blob([fromB64url(s)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return JSON.parse(await new Response(stream).text());
+  }
+  function fail(msg) {
+    $('#app').innerHTML = `<div class="errbox"><h1>This report can't be opened</h1><p>${msg}</p></div>`;
+  }
+
+  async function load() {
+    if (window.__REPORT__) return window.__REPORT__;
+    const m = location.hash.match(/^#r=1\.([A-Za-z0-9_-]+)$/);
+    if (!m) { fail('This link is missing its report data. Ask the sender to share the link again.'); return null; }
+    try { return await unpack(m[1]); }
+    catch { fail('This report link is incomplete. It was probably cut off when it was pasted. Ask the sender to send the link again, or to send the downloadable report file instead.'); return null; }
+  }
+
+  // Report data (v1): { v, at, spec, src, by, note, files: [{ n, f?, x, o, d?, e?, th?, c: [[group, label, expected, found, status, fix, imgs?]] }] }
+  let R, filter = 'all';
+  const open = new Set();
+
+  function render() {
+    const files = R.files || [];
+    const counts = { all: files.length, pass: 0, warn: 0, fail: 0, nc: 0 };
+    files.forEach(f => counts[f.o]++);
+    const when = new Date(R.at);
+    const dateStr = isNaN(when) ? '' : when.toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const src = /^https:\/\//i.test(R.src || '') ? ` · <a href="${esc(R.src)}" target="_blank" rel="noopener noreferrer">spec source</a>` : '';
+    const anyThumb = files.some(f => safeImg(f.th));
+    const shown = files.map((f, i) => ({ f, i })).filter(({ f }) => filter === 'all' || f.o === filter);
+
+    const cards = shown.map(({ f, i }) => {
+      const checks = f.c || [];
+      const issues = checks.filter(c => c[4] === 'fail' || c[4] === 'warn');
+      const chips = issues.map(c => `<span class="chip ${c[4]}">${esc(c[1])}: ${esc(c[3])}</span>`).join('');
+      const th = safeImg(f.th);
+      let body = '';
+      if (open.has(i)) {
+        let g = '';
+        const rows = checks.map(c => {
+          const [group, label, expected, found, st, fix, imgs] = c;
+          const gr = group !== g ? `<tr class="grp"><td colspan="5">${esc(group)}</td></tr>` : ''; g = group;
+          const stills = (imgs || []).map(safeImg).filter(Boolean);
+          return `${gr}<tr class="${st === 'fail' || st === 'warn' ? 'issue' : ''}"><td>${esc(label)}</td><td>${esc(expected)}</td><td>${esc(found)}${stills.length ? `<div class="stills">${stills.map(u => `<img class="still" src="${u}" alt="Still frame">`).join('')}</div>` : ''}</td><td class="st ${esc(st)}">${STATUS[st] || esc(st)}</td><td class="fix">${esc(fix)}</td></tr>`;
+        }).join('');
+        body = `${tablesHtml(f.t)}
+          <h4>Checks</h4><div class="tablewrap"><table><thead><tr><th>Check</th><th>Spec (${esc(R.spec)})</th><th>Found</th><th>Result</th><th>What to fix</th></tr></thead><tbody>${rows}</tbody></table></div>
+          ${issues.length ? `<div class="dactions"><button class="btn" data-copy="${i}">Copy issues as text</button></div>` : ''}`;
+      }
+      return `<div class="card ${esc(f.o)} ${open.has(i) ? 'open' : ''}">
+        <div class="head" data-toggle="${i}" role="button" tabindex="0" aria-expanded="${open.has(i)}">
+          ${anyThumb ? (th ? `<img class="thumb" src="${th}" alt="">` : '<div class="thumb"></div>') : ''}
+          <div><div class="fname">${esc(f.n)}${f.d ? ' <span class="chip">Demo</span>' : ''}</div>
+            ${f.f ? `<div class="facts">📁 ${esc(f.f)}</div>` : ''}
+            <div class="facts">${esc(f.x)}</div>
+            ${f.e ? `<div class="facts" style="color:var(--bad-ink)">${esc(f.e)}</div>` : ''}
+            ${chips ? `<div class="chips">${chips}</div>` : ''}
+          </div>
+          <span class="badge ${esc(f.o)}">${OVERALL[f.o] || esc(f.o)}</span></div>
+        <div class="detail">${body}</div></div>`;
+    }).join('');
+
+    $('#app').innerHTML = `
+      <section class="intro">
+        <h1>Video QA report</h1>
+        <div class="meta">
+          <span>Spec: <b>${esc(R.spec)}</b>${src}</span>
+          ${dateStr ? `<span>Checked: <b>${esc(dateStr)}</b></span>` : ''}
+          ${R.by ? `<span>Prepared by: <b>${esc(R.by)}</b></span>` : ''}
+          <span>${files.length} tag${files.length === 1 ? '' : 's'}</span>
+        </div>
+        ${R.note ? `<div class="note"><span class="who">Note${R.by ? ' from ' + esc(R.by) : ''}</span>${esc(R.note)}</div>` : ''}
+      </section>
+      <div class="tiles">${[['all', 'Tags'], ['pass', 'Pass'], ['warn', 'Warnings'], ['fail', 'Fail']].concat(counts.nc ? [['nc', 'Couldn\'t check']] : [])
+        .map(([k, l]) => `<button class="tile ${k} ${filter === k ? 'sel' : ''}" data-f="${k}"><div class="n">${counts[k]}</div><div class="l">${l}</div></button>`).join('')}</div>
+      <div class="bar"><button class="btn" id="btnExpand">Expand all</button><button class="btn" id="btnCollapse">Collapse all</button>
+        <span class="small muted">Click a tag to see each request in the wrapper chain, every transcode, and every check with what to fix.</span></div>
+      <div class="list ${anyThumb ? '' : 'nothumb'}">${cards || '<div class="empty">No files match this filter.</div>'}</div>`;
+  }
+
+  function issuesText(f) {
+    const bad = (f.c || []).filter(c => c[4] === 'fail' || c[4] === 'warn');
+    const lines = [`Tag: ${f.n}`,`Spec: ${R.spec}`, `Result: ${{ pass: 'Pass', warn: 'Pass with warnings', fail: 'Fail' }[f.o] || f.o}`, ''];
+    for (const c of bad) lines.push(`${c[4] === 'fail' ? 'FAIL' : 'WARN'}: ${c[1]}. Spec: ${c[2]}. Found: ${c[3]}.${c[5] ? ' Fix: ' + c[5] : ''}`);
+    return lines.join('\n');
+  }
+  async function copyText(t) {
+    try { await navigator.clipboard.writeText(t); return true; } catch { /* fall back below */ }
+    const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch { /* ignore */ }
+    ta.remove(); return ok;
+  }
+
+  document.addEventListener('click', async e => {
+    const t = e.target.closest('[data-f]');
+    if (t) { filter = t.dataset.f === filter ? 'all' : t.dataset.f; render(); return; }
+    const cp = e.target.closest('[data-copy]');
+    if (cp) { cp.textContent = (await copyText(issuesText(R.files[+cp.dataset.copy]))) ? 'Copied' : 'Copy failed'; setTimeout(() => { cp.textContent = 'Copy issues as text'; }, 1500); return; }
+    const h = e.target.closest('[data-toggle]');
+    if (h) { const i = +h.dataset.toggle; open.has(i) ? open.delete(i) : open.add(i); render(); return; }
+    if (e.target.id === 'btnExpand') { R.files.forEach((_, i) => open.add(i)); render(); }
+    if (e.target.id === 'btnCollapse') { open.clear(); render(); }
+  });
+  document.addEventListener('keydown', e => { const h = e.target.closest?.('[data-toggle]'); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); h.click(); } });
+  $('#btnPrint').addEventListener('click', () => { R.files.forEach((_, i) => open.add(i)); render(); setTimeout(() => window.print(), 50); });
+
+  load().then(data => {
+    if (!data) return;
+    if (!data || data.v !== 1 || !Array.isArray(data.files)) { fail('This report was made by a newer or older version of the validator and can\'t be shown here.'); return; }
+    R = data;
+    if (R.files.length === 1) open.add(0);
+    else R.files.forEach((f, i) => { if (f.o === 'fail' && R.files.length <= 3) open.add(i); });
+    $('#btnPrint').hidden = false;
+    $('#foot').hidden = false;
+    $('#foot').innerHTML = `Results from automated checks in HMI Platform Solutions' VAST Tag Validator, taken when the report was made. Ad servers can serve different ads over time (rotation, flight dates, targeting), so re-check tags that matter before launch.`;
+    render();
+  });
+})();
+</script>
+</body>
+</html>
