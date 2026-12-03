@@ -69,7 +69,27 @@ const SPEC_API = store.get('specApi') || DEFAULT_SPEC_API;
 
 let profiles = BUILTIN.map(p => ({ ...p, status: 'Ready', builtin: true }));
 let remoteOk = false;
-let active = { ...(profiles.find(p => p.id === store.get('profile')) || profiles[0]) };
+const isReady = p => p.status === 'Ready';
+
+// Several publishers can be checked at once. `selected` = ticked in the Spec profiles menu (in order),
+// `hidden` = selected but toggled off in the publisher buttons, `work` = working copy of each profile
+// (spec edits live here until saved), `editId` = the profile open in the spec editor.
+let work = {};
+let selected = (() => { const s = store.get('selected'); if (Array.isArray(s)) return s; const one = store.get('profile'); return [one || 'hulu']; })();
+let hidden = new Set(store.get('hidden') || []);
+let editId = selected[0] || 'hulu';
+let active = null; // = work[editId], set by renderProfiles()
+function resolveProfile(p) {
+  const base = isReady(p) ? {} : { ...HULU }; // no saved specs yet: start from Hulu values
+  return { ...base, ...Object.fromEntries(Object.entries(p).filter(([k, v]) => !(SPEC_KEYS.includes(k) && v === '' && !isReady(p)))), id: p.id, name: p.name };
+}
+function prof(id) {
+  if (work[id]) return work[id];
+  const p = profiles.find(x => x.id === id);
+  return p ? (work[id] = resolveProfile(p)) : null;
+}
+function scopeProfiles() { return selected.filter(id => !hidden.has(id)).map(prof).filter(Boolean); }
+function persistScope() { store.set('selected', selected.filter(id => id !== '__new')); store.set('hidden', [...hidden].filter(id => selected.includes(id))); }
 
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
@@ -246,7 +266,7 @@ function evaluate(m, P) {
   add('File', 'Container', 'MP4 (preferred) or MOV', m.container,
     m.container === 'MP4' ? 'pass' : m.container === 'MOV' ? 'pass' : 'fail',
     m.container === 'MP4' || m.container === 'MOV' ? '' : 'Re-export as MP4 (H.264) or MOV (ProRes).');
-  add('File', 'File size', `Under ${P.maxSizeMB} MB (${P.recSizeMB} MB recommended)`, `${f1(mb)} MB`,
+  add('File', 'File size', `Under ${P.maxSizeMB} MB${+P.recSizeMB && +P.recSizeMB < +P.maxSizeMB ? ` (${P.recSizeMB} MB recommended)` : ''}`, `${f1(mb)} MB`,
     mb > +P.maxSizeMB ? 'fail' : mb > +P.recSizeMB ? 'warn' : 'pass',
     mb > +P.maxSizeMB ? 'File is over the size limit; re-export at a lower bitrate that still meets the minimum.' : mb > +P.recSizeMB ? 'Above the recommended size; acceptable, but large files slow down transcoding.' : '');
   const durs = numList(P.durations), tol = +P.durTol;
@@ -457,7 +477,32 @@ async function pump() {
 }
 
 /* ---------------- Rendering ---------------- */
-function resultOf(it) { return it.status === 'done' && it.m.v !== undefined ? evaluate(it.m, active) : null; }
+const RANK = { pass: 0, warn: 1, fail: 2 };
+const worst = arr => arr.reduce((a, b) => (RANK[b] > RANK[a] ? b : a), 'pass');
+const OVERALL_LBL = { pass: 'Pass', warn: 'Warnings', fail: 'Fail' };
+const ICON = { pass: '✓', warn: '⚠', fail: '✗' };
+const STATUS_LBL = { pass: '✅ Pass', warn: '⚠️ Warn', fail: '❌ Fail', na: 'n/a', skip: 'Not measured' };
+const checkKey = c => c.group + '|' + c.label;
+// One evaluation per publisher that's showing. overall = the worst of them.
+function resultOf(it) {
+  if (!(it.status === 'done' && it.m.v !== undefined)) return null;
+  const ps = scopeProfiles();
+  if (!ps.length) return null;
+  const per = ps.map(P => ({ P, r: evaluate(it.m, P) }));
+  return { per, overall: worst(per.map(x => x.r.overall)) };
+}
+// Rows for the side-by-side table: every check that any showing publisher ran, in order.
+function mergedChecks(R) {
+  const order = [], seen = new Set();
+  R.per.forEach(({ r }) => r.checks.forEach(c => { const k = checkKey(c); if (!seen.has(k)) { seen.add(k); order.push(c); } }));
+  return order.map(c0 => {
+    const k = checkKey(c0);
+    const cells = R.per.map(({ r }) => r.checks.find(c => checkKey(c) === k) || null);
+    const real = cells.find(c => c && c.status !== 'skip') || c0;
+    return { group: c0.group, label: c0.label, actual: real.actual, imgs: cells.find(c => c?.imgs?.length)?.imgs, cells,
+      fixes: [...new Set(cells.filter(c => c && (c.status === 'fail' || c.status === 'warn') && c.fix).map(c => c.fix))] };
+  });
+}
 
 function factsLine(m) {
   const p = [];
@@ -471,10 +516,11 @@ function factsLine(m) {
 }
 
 function render() {
+  const nScope = scopeProfiles().length, multi = nScope > 1;
   const res = items.map(it => ({ it, r: resultOf(it) }));
   const counts = { all: items.length, pass: 0, warn: 0, fail: 0, busy: 0 };
-  for (const { it, r } of res) { if (r) counts[r.overall]++; else if (it.status !== 'done') counts.busy++; else counts.fail++; }
-  $('#tiles').innerHTML = items.length ? [['all', 'Files'], ['pass', 'Pass'], ['warn', 'Warnings'], ['fail', 'Fail'], ['busy', 'In queue']]
+  for (const { it, r } of res) { if (r) counts[r.overall]++; else if (it.status !== 'done') counts.busy++; else if (nScope) counts.fail++; }
+  $('#tiles').innerHTML = items.length && nScope ? [['all', 'Files'], ['pass', multi ? 'Pass all' : 'Pass'], ['warn', 'Warnings'], ['fail', multi ? 'Fail any' : 'Fail'], ['busy', 'In queue']]
     .map(([k, l]) => `<button class="tile ${k} ${filter === k ? 'sel' : ''}" data-f="${k}"><div class="n">${counts[k]}</div><div class="l">${l}</div></button>`).join('') : '';
   $('#btnCsv').disabled = !res.some(x => x.r);
   $('#btnShare').disabled = !res.some(x => x.r);
@@ -482,24 +528,48 @@ function render() {
 
   const shown = res.filter(({ it, r }) => filter === 'all' || (filter === 'busy' ? !r && it.status !== 'done' : r?.overall === filter));
   if (!items.length) { $('#list').innerHTML = EMPTY_HTML; return; }
+  if (!nScope) { $('#list').innerHTML = '<div class="empty">No publishers are showing. Turn one on in <b>Publishers</b> above, or pick some in <b>Spec profiles</b>.</div>'; return; }
   if (!shown.length) { $('#list').innerHTML = '<div class="empty">No files match this filter.</div>'; return; }
   const cards = shown.map(({ it, r }) => {
     const st = r ? r.overall : it.status === 'done' ? 'fail' : 'busy';
-    const label = r ? { pass: 'Pass', warn: 'Warnings', fail: 'Fail' }[r.overall] : it.status === 'done' ? 'Error' : it.status === 'queued' ? 'Queued' : 'Checking';
-    const chips = r ? r.checks.filter(c => c.status === 'fail' || c.status === 'warn').map(c => `<span class="chip ${c.status}">${esc(c.label)}: ${esc(c.actual)}</span>`).join('') : '';
+    const label = r ? (multi && r.overall === 'pass' ? 'Pass all' : OVERALL_LBL[r.overall]) : it.status === 'done' ? 'Error' : it.status === 'queued' ? 'Queued' : 'Checking';
+    const merged = r ? mergedChecks(r) : [];
+    const chips = merged.map(mc => {
+      const bad = mc.cells.map((c, i) => c && (c.status === 'fail' || c.status === 'warn') ? { st: c.status, P: r.per[i].P } : null).filter(Boolean);
+      if (!bad.length) return '';
+      const st = worst(bad.map(b => b.st));
+      const who = !multi ? '' : bad.length === r.per.length ? ' · all' : ` · ${bad.map(b => b.P.name).join(', ')}`;
+      return `<span class="chip ${st}">${esc(mc.label)}: ${esc(mc.actual)}${esc(who)}</span>`;
+    }).join('');
+    const pbadges = r && multi ? `<div class="pbadges">${r.per.map(({ P, r: x }) => `<span class="badge sm ${x.overall}" title="${esc(P.name)}: ${OVERALL_LBL[x.overall]}">${ICON[x.overall]} ${esc(P.name)}</span>`).join('')}</div>` : '';
     const thumb = it.m.thumb ? `<img class="thumb" src="${it.m.thumb}" alt="">` : `<div class="thumb"></div>`;
     let body = '';
     if (r && it.open) {
       let g = '';
-      const rows = r.checks.map(c => {
-        const gr = c.group !== g ? `<tr class="grp"><td colspan="5">${c.group}</td></tr>` : ''; g = c.group;
-        const s = { pass: '✅ Pass', warn: '⚠️ Warn', fail: '❌ Fail', na: 'n/a', skip: 'Not measured' }[c.status];
-        return `${gr}<tr><td>${esc(c.label)}</td><td>${esc(c.expected)}</td><td>${esc(c.actual)}${c.imgs?.length ? `<div class="stills">${c.imgs.map(u => `<img class="still" src="${u}" alt="Still frame">`).join('')}</div>` : ''}</td><td class="st ${c.status}">${s}</td><td class="fix">${esc(c.fix)}</td></tr>`;
-      }).join('');
+      const stills = imgs => imgs?.length ? `<div class="stills">${imgs.map(u => `<img class="still" src="${u}" alt="Still frame">`).join('')}</div>` : '';
+      let table;
+      if (!multi) {
+        const P = r.per[0].P;
+        const rows = r.per[0].r.checks.map(c => {
+          const gr = c.group !== g ? `<tr class="grp"><td colspan="5">${c.group}</td></tr>` : ''; g = c.group;
+          return `${gr}<tr><td>${esc(c.label)}</td><td>${esc(c.expected)}</td><td>${esc(c.actual)}${stills(c.imgs)}</td><td class="st ${c.status}">${STATUS_LBL[c.status]}</td><td class="fix">${esc(c.fix)}</td></tr>`;
+        }).join('');
+        table = `<table><thead><tr><th>Check</th><th>Spec (${esc(P.name)})</th><th>Found</th><th>Result</th><th>Fix for creative</th></tr></thead><tbody>${rows}</tbody></table>`;
+      } else {
+        const cols = 3 + r.per.length;
+        const rows = merged.map(mc => {
+          const gr = mc.group !== g ? `<tr class="grp"><td colspan="${cols}">${mc.group}</td></tr>` : ''; g = mc.group;
+          const cells = mc.cells.map(c => c ? `<td class="st ${c.status}" title="Spec: ${esc(c.expected)}">${STATUS_LBL[c.status]}<div class="exp">${esc(c.expected)}</div></td>` : '<td class="st na">—</td>').join('');
+          return `${gr}<tr><td>${esc(mc.label)}</td><td>${esc(mc.actual)}${stills(mc.imgs)}</td>${cells}<td class="fix">${mc.fixes.map(esc).join('<br>')}</td></tr>`;
+        }).join('');
+        const heads = r.per.map(({ P, r: x }) => `<th class="pub">${esc(P.name)}<div class="exp st ${x.overall}">${ICON[x.overall]} ${OVERALL_LBL[x.overall]}</div></th>`).join('');
+        table = `<div class="tscroll"><table class="multi"><thead><tr><th>Check</th><th>Found</th>${heads}<th>Fix for creative</th></tr></thead><tbody>${rows}</tbody></table></div>
+          <p class="small muted" style="margin:6px 0 0">Each publisher column shows its result with its spec underneath.</p>`;
+      }
       const player = it.file
         ? `<div class="player"><video controls preload="metadata" playsinline src="${playerUrl(it)}"></video><div class="perr small muted">This browser can't show the picture for this file's codec (common with ProRes MOV; Safari on a Mac usually can). The checks below still ran; use the frame grabs to review.</div></div>`
         : `<div class="player"><img src="${it.m.thumb || ''}" alt=""><div class="small muted">Preview isn't available for demo results. Drop a real file to watch it here.</div></div>`;
-      body = `${player}<table><thead><tr><th>Check</th><th>Spec (${esc(active.name)})</th><th>Found</th><th>Result</th><th>Fix for creative</th></tr></thead><tbody>${rows}</tbody></table>
+      body = `${player}${table}
         <div class="dactions"><button class="btn" data-copy="${it.id}">Copy issues for creative team</button>
         <span class="small muted">${esc(it.m.containerRaw || '')}</span></div>`;
     }
@@ -509,6 +579,7 @@ function render() {
           ${it.m.folder ? `<div class="facts">📁 ${esc(it.m.folder)}</div>` : ''}
           <div class="facts">${it.status === 'done' ? esc(factsLine(it.m)) : esc(it.stage)}</div>
           ${it.error ? `<div class="facts" style="color:var(--bad-ink)">${esc(it.error)}</div>` : ''}
+          ${pbadges}
           ${chips ? `<div class="chips">${chips}</div>` : ''}
           ${it.status !== 'done' ? `<div class="prog"><div id="pg${it.id}" style="width:${Math.round(it.progress * 100)}%"></div></div>` : ''}
         </div>
@@ -533,23 +604,28 @@ function updateProgress(it) { const el = document.getElementById('pg' + it.id); 
 
 /* ---------------- Copy / CSV ---------------- */
 function issuesText(it) {
-  const r = resultOf(it); if (!r) return '';
-  const bad = r.checks.filter(c => c.status === 'fail' || c.status === 'warn');
-  const lines = [`File: ${it.m.name}`, `Spec: ${active.name}`, `Result: ${{ pass: 'Pass', warn: 'Pass with warnings', fail: 'Fail' }[r.overall]}`, ''];
-  if (!bad.length) lines.push('No issues found.');
-  for (const c of bad) lines.push(`${c.status === 'fail' ? 'FAIL' : 'WARN'}: ${c.label}. Spec: ${c.expected}. Found: ${c.actual}.${c.fix ? ' Fix: ' + c.fix : ''}`);
+  const R = resultOf(it); if (!R) return '';
+  const word = { pass: 'Pass', warn: 'Pass with warnings', fail: 'Fail' };
+  const lines = [`File: ${it.m.name}`];
+  for (const { P, r } of R.per) {
+    const bad = r.checks.filter(c => c.status === 'fail' || c.status === 'warn');
+    lines.push('', `Spec: ${P.name}`, `Result: ${word[r.overall]}`);
+    if (!bad.length) lines.push('No issues found.');
+    for (const c of bad) lines.push(`${c.status === 'fail' ? 'FAIL' : 'WARN'}: ${c.label}. Spec: ${c.expected}. Found: ${c.actual}.${c.fix ? ' Fix: ' + c.fix : ''}`);
+  }
   return lines.join('\n');
 }
 function csvCell(v) { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
 function exportCsv() {
-  const done = items.map(it => ({ it, r: resultOf(it) })).filter(x => x.r);
+  const done = items.map(it => ({ it, R: resultOf(it) })).filter(x => x.R)
+    .flatMap(({ it, R }) => R.per.map(({ P, r }) => ({ it, r, P })));
   if (!done.length) return;
-  const labels = done[0].r.checks.map(c => c.label);
+  const labels = [...new Set(done.flatMap(x => x.r.checks.map(c => c.label)))];
   const head = ['File', 'Folder', 'Overall', 'Spec profile', 'Fails', 'Warnings', 'Size MB', 'Duration s', 'Container', 'Video codec', 'Width', 'Height', 'FPS', 'Video Mbps',
     'Audio codec', 'Channels', 'Sample rate', 'Loudness LKFS', 'True peak dBTP', ...labels.flatMap(l => [l + ' result', l + ' found']), 'Issues'];
-  const rows = done.map(({ it, r }) => {
+  const rows = done.map(({ it, r, P }) => {
     const m = it.m, by = Object.fromEntries(r.checks.map(c => [c.label, c]));
-    return [m.name, m.folder || '', r.overall.toUpperCase(), active.name, r.checks.filter(c => c.status === 'fail').length, r.checks.filter(c => c.status === 'warn').length,
+    return [m.name, m.folder || '', r.overall.toUpperCase(), P.name, r.checks.filter(c => c.status === 'fail').length, r.checks.filter(c => c.status === 'warn').length,
       f2(m.sizeBytes / 1048576), m.duration != null ? f2(m.duration) : '', m.container, m.v?.codec, m.v?.width, m.v?.height, m.v?.fps, m.v?.bitrate ? f2(m.v.bitrate / 1e6) : '',
       m.a?.codec, m.a?.channels, m.a?.sampleRate, m.deep?.loudness ?? '', m.deep?.truePeak ?? '',
       ...labels.flatMap(l => [by[l]?.status ?? '', by[l]?.actual ?? '']),
@@ -558,32 +634,32 @@ function exportCsv() {
   const csv = [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
-  a.download = `video-spec-check_${active.id}_${new Date().toLocaleDateString('en-CA')}.csv`;
+  const ids = scopeProfiles().map(p => p.id);
+  a.download = `video-spec-check_${ids.length === 1 ? ids[0] : ids.length + '-publishers'}_${new Date().toLocaleDateString('en-CA')}.csv`;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
 /* ---------------- Share report ---------------- */
-// A read-only report (report.html) for teammates or clients. Two forms from the same data:
-//  - Link: results compressed into the URL fragment (#r=1.<data>). The fragment is never sent to the server,
-//    so nothing is stored or uploaded. No images, to keep the link short enough to paste into email or chat.
-//  - Download: report.html with the data (including thumbnails and frame grabs) embedded, as one offline file.
-// The report stores the evaluated checks, not raw measurements, so it shows exactly what the sender saw.
-const LONG_LINK = 8000; // characters; some email clients and chat apps cut links around this length
+// A read-only report for teammates or clients: report.html with the results (including thumbnails and frame
+// grabs) embedded, downloaded as one offline file. There is deliberately no share link: a link would expose this
+// site's address to people outside the company. The report stores the evaluated checks, not raw measurements.
 
 function shareRows() {
   const issuesOnly = $('#shareIssuesOnly').checked;
-  return items.map(it => ({ it, r: resultOf(it) })).filter(x => x.r && (!issuesOnly || x.r.overall !== 'pass'));
+  return items.map(it => ({ it, R: resultOf(it) })).filter(x => x.R && (!issuesOnly || x.R.overall !== 'pass'));
 }
 function buildReport(withImages) {
+  const ps = scopeProfiles(), multi = ps.length > 1;
   return {
-    v: 1, at: new Date().toISOString(), spec: active.name, src: active.source || '',
+    v: 1, at: new Date().toISOString(), spec: ps.map(p => p.name).join(' + '), src: ps.length === 1 ? ps[0].source || '' : '',
     by: $('#shareBy').value.trim(), note: $('#shareNote').value.trim(),
-    files: shareRows().map(({ it, r }) => {
+    files: shareRows().flatMap(({ it, R }) => R.per.map(({ P, r }) => ({ it, r, P }))).map(({ it, r, P }) => {
       const f = { n: it.m.name, x: factsLine(it.m), o: r.overall, c: r.checks.map(c => {
         const row = [c.group, c.label, c.expected, c.actual, c.status, c.fix || ''];
         if (withImages && c.imgs?.length) row.push(c.imgs);
         return row;
       }) };
+      if (multi) f.p = P.name;
       if (it.m.folder) f.f = it.m.folder;
       if (it.demo) f.d = 1;
       if (it.error) f.e = it.error;
@@ -591,16 +667,6 @@ function buildReport(withImages) {
       return f;
     }),
   };
-}
-function toB64url(bytes) {
-  let s = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-async function shareLink() {
-  const stream = new Blob([JSON.stringify(buildReport(false))]).stream().pipeThrough(new CompressionStream('deflate-raw'));
-  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
-  return new URL('report.html', BASE).href + '#r=1.' + toB64url(bytes);
 }
 async function shareHtml() {
   const res = await fetch(new URL('report.html', BASE).href, { cache: 'no-store' });
@@ -613,12 +679,13 @@ async function shareHtml() {
 }
 function updateShareSummary() {
   const rows = shareRows();
-  const n = { pass: 0, warn: 0, fail: 0 }; rows.forEach(x => n[x.r.overall]++);
+  const n = { pass: 0, warn: 0, fail: 0 }; rows.forEach(x => n[x.R.overall]++);
   const total = items.filter(it => resultOf(it)).length;
+  const names = scopeProfiles().map(p => p.name);
   $('#shareSummary').textContent = rows.length
-    ? `${rows.length} of ${total} file${total === 1 ? '' : 's'}: ${n.pass} pass, ${n.warn} warnings, ${n.fail} fail · spec ${active.name}`
+    ? `${rows.length} of ${total} file${total === 1 ? '' : 's'}: ${n.pass} pass${names.length > 1 ? ' all' : ''}, ${n.warn} warnings, ${n.fail} fail · ${names.length > 1 ? 'publishers' : 'spec'} ${names.join(', ')}`
     : 'No files to include. Untick "Only include files with warnings or fails", or check some files first.';
-  ['#btnShareLink', '#btnShareOpen', '#btnShareHtml'].forEach(s => { $(s).disabled = !rows.length; });
+  ['#btnShareOpen', '#btnShareHtml'].forEach(s => { $(s).disabled = !rows.length; });
 }
 function shareMsg(t, kind = '') { const el = $('#shareMsg'); el.textContent = t; el.className = 'small ' + kind; }
 function setShareOpen(on) {
@@ -637,21 +704,12 @@ $('#btnShare').addEventListener('click', () => setShareOpen(!$('#sharePanel').cl
 $('#btnCloseShare').addEventListener('click', () => setShareOpen(false));
 $('#shareIssuesOnly').addEventListener('change', updateShareSummary);
 $('#shareBy').addEventListener('change', e => { if (e.target.value.trim()) store.set('name', e.target.value.trim()); });
-$('#btnShareLink').addEventListener('click', async () => {
-  try {
-    const url = await shareLink();
-    const ok = await copyToClipboard(url);
-    const size = `${url.length.toLocaleString()} characters`;
-    if (!ok) { prompt('Copy this link:', url); return; }
-    if (url.length > LONG_LINK) shareMsg(`Link copied, but it's long (${size}). Some email apps cut long links; if it won't open for the recipient, send the downloadable report instead.`, 'warn');
-    else shareMsg(`Link copied (${size}). Paste it into an email or chat. Anyone with the link can open this report.`, 'ok');
-  } catch (e) { shareMsg('Could not make the link: ' + (e?.message || e), 'err'); }
-});
 $('#btnShareOpen').addEventListener('click', async () => {
-  const w = window.open('', '_blank'); // open during the click so popup blockers allow it, then point it at the report
+  const w = window.open('', '_blank'); // open during the click so popup blockers allow it, then fill it with the report file
   try {
-    const url = await shareLink();
+    const url = URL.createObjectURL(new Blob([await shareHtml()], { type: 'text/html' }));
     if (w) { w.opener = null; w.location.href = url; } else location.href = url;
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (e) { w?.close(); shareMsg('Could not open the preview: ' + (e?.message || e), 'err'); }
 });
 $('#btnShareHtml').addEventListener('click', async () => {
@@ -659,18 +717,18 @@ $('#btnShareHtml').addEventListener('click', async () => {
     const html = await shareHtml();
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-    a.download = `video-qa-report_${(active.name || 'spec').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '')}_${new Date().toLocaleDateString('en-CA')}.html`;
+    const ps = scopeProfiles();
+    a.download = `video-qa-report_${(ps.length === 1 ? ps[0].name : ps.length + ' publishers').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '')}_${new Date().toLocaleDateString('en-CA')}.html`;
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     shareMsg(`Downloaded ${a.download} (${(html.length / 1024).toFixed(0)} KB). Attach it to an email; it opens in any browser.`, 'ok');
   } catch (e) { shareMsg('Could not build the report file: ' + (e?.message || e), 'err'); }
 });
 
 /* ---------------- Spec profiles: shared list + editor ---------------- */
-const isReady = p => p.status === 'Ready';
 const fmtDate = d => { const t = new Date(d); return isNaN(t) ? '' : t.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
 
 async function loadProfiles() {
-  if (!SPEC_API) { setSpecStatus('Team spec list not connected yet. Using built-in Hulu and FEP/Roku profiles.'); renderProfiles(); return; }
+  if (!SPEC_API) { setSpecStatus('Team spec list not connected yet. Using the built-in profiles.'); renderProfiles(); return; }
   setSpecStatus('Loading team spec list...');
   try {
     const res = await fetch(SPEC_API + (SPEC_API.includes('?') ? '&' : '?') + 'action=list', { cache: 'no-store' });
@@ -679,41 +737,102 @@ async function loadProfiles() {
     const rows = data.profiles.map(p => ({ ...p, name: p.name || p.id }));
     if (!rows.length) throw new Error('The spec list is empty');
     profiles = rows;
+    work = work.__new ? { __new: work.__new } : {};
     remoteOk = true;
     const ready = rows.filter(isReady).length;
     setSpecStatus(`Team spec list: ${ready} publisher${ready === 1 ? '' : 's'} ready, ${rows.length - ready} still need specs.`);
   } catch (e) {
     console.error(e);
-    setSpecStatus('Could not reach the team spec list, so the built-in Hulu and FEP/Roku profiles are in use.');
+    setSpecStatus('Could not reach the team spec list, so the built-in profiles are in use.');
   }
-  const want = store.get('profile');
-  const pick = profiles.find(p => p.id === want) || profiles.find(p => /hulu/i.test(p.id) && isReady(p)) || profiles.find(isReady) || profiles[0];
-  selectProfile(pick.id, false);
+  selected = selected.filter(id => id === '__new' || profiles.some(p => p.id === id));
+  const stored = store.get('selected');
+  if (!selected.length && !(Array.isArray(stored) && stored.length === 0)) { // keep an empty selection only if the user cleared it
+    const pick = profiles.find(p => /hulu/i.test(p.id) && isReady(p)) || profiles.find(isReady) || profiles[0];
+    selected = [pick.id];
+  }
+  hidden = new Set([...hidden].filter(id => selected.includes(id)));
+  if (!selected.includes(editId)) editId = selected[0] || profiles[0].id;
+  renderProfiles(); render();
 }
 function setSpecStatus(t) { $('#specStatus').textContent = t; }
 
+// Make a profile part of the selection, show it, and open it in the spec editor.
 function selectProfile(id, remember = true) {
-  const p = profiles.find(x => x.id === id);
-  if (!p) return;
-  const base = isReady(p) ? {} : { ...HULU }; // no saved specs yet: start from Hulu values
-  active = { ...base, ...Object.fromEntries(Object.entries(p).filter(([k, v]) => !(SPEC_KEYS.includes(k) && v === '' && !isReady(p)))), id: p.id, name: p.name };
-  if (remember) store.set('profile', p.id);
+  if (!prof(id)) return;
+  if (!selected.includes(id)) selected.push(id);
+  hidden.delete(id);
+  editId = id;
+  if (remember) persistScope();
   renderProfiles(); render();
+}
+function newPublisher(name = 'New publisher') {
+  work.__new = { ...HULU, id: '__new', name, source: '', notes: '' };
+  if (!selected.includes('__new')) selected.push('__new');
+  hidden.delete('__new');
+  editId = '__new';
+  renderProfiles(); render(); setSpecsOpen(true); $('#newPub')?.focus();
+}
+
+/* Built-in presets match by id first, then by name, so they also work with the team spec list. */
+const BUILTIN_PRESETS = [
+  { name: 'Innovid (Hulu + FEP/Roku)', m: [['hulu', /^hulu( \(innovid|$)/i], ['fep-roku', /full-episode player/i]] },
+  { name: 'Disney (Hulu, Disney+, ESPN)', m: [['hulu-disney', /^hulu \(disney/i], ['disney-plus', /^disney\+ \(disney/i], ['espn', /^espn/i]] },
+  { name: 'NBCU (Peacock)', m: [['peacock', /^peacock/i]] },
+  { name: 'All official CTV', m: [['hulu-disney', /^hulu \(disney/i], ['disney-plus', /^disney\+ \(disney/i], ['espn', /^espn/i], ['peacock', /^peacock/i]] },
+];
+const allPresets = () => [...BUILTIN_PRESETS, ...(store.get('presets') || []).map(p => ({ ...p, custom: true }))];
+function presetIds(pr) {
+  if (pr.ids) return pr.ids.filter(id => profiles.some(p => p.id === id));
+  return [...new Set(pr.m.map(([id, re]) => (profiles.find(p => p.id === id) || profiles.find(p => re.test(p.name)))?.id).filter(Boolean))];
+}
+const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+
+function renderPicker() {
+  const row = p => `<label class="pp-item"><input type="checkbox" data-pid="${esc(p.id)}" ${selected.includes(p.id) ? 'checked' : ''}><span>${esc(p.name)}</span></label>`;
+  const ready = profiles.filter(isReady), need = profiles.filter(p => !isReady(p));
+  $('#ppMenu').innerHTML = `<div class="pp-grp">Ready</div>${ready.map(row).join('')}` +
+    (need.length ? `<div class="pp-grp">Needs specs (checks use Hulu values)</div>${need.map(row).join('')}` : '') +
+    (work.__new && selected.includes('__new') ? `<div class="pp-grp">Not saved yet</div><label class="pp-item"><input type="checkbox" data-pid="__new" checked><span>${esc(work.__new.name)}</span></label>` : '') +
+    `<div class="pp-foot"><button class="btn sm" data-ppact="new">+ Add a new publisher...</button><span class="spacer"></span><button class="btn sm" data-ppact="none">Clear</button><button class="btn sm primary" data-ppact="done">Done</button></div>`;
+  const names = selected.map(id => prof(id)?.name).filter(Boolean);
+  $('#ppLabel').textContent = !names.length ? 'None' : names.length === 1 ? names[0] : `${names.length} selected`;
+  $('#ppBtn').title = names.join(', ');
+}
+function renderScope() {
+  const pres = allPresets().map((pr, i) => {
+    const ids = presetIds(pr);
+    if (!ids.length) return '';
+    const on = sameSet(ids, selected);
+    return `<span class="pchip ${on ? 'on' : ''}"><button class="pbtn" data-preset="${i}" title="${esc(ids.map(id => prof(id)?.name).join(', '))}">${esc(pr.name)}</button>${pr.custom ? `<button class="px" data-delpreset="${i}" title="Delete this preset" aria-label="Delete preset ${esc(pr.name)}">×</button>` : ''}</span>`;
+  }).join('') + `<button class="pbtn ghost" data-savepreset ${selected.filter(id => id !== '__new').length ? '' : 'disabled'}>+ Save selection as preset</button>`;
+  const chips = selected.map(id => {
+    const p = prof(id); if (!p) return '';
+    const on = !hidden.has(id);
+    return `<span class="pchip ${on ? 'on' : ''}"><button class="pbtn" data-tog="${esc(id)}" aria-pressed="${on}" title="${on ? 'Hide' : 'Show'} ${esc(p.name)} results">${on ? '✓ ' : ''}${esc(p.name)}</button><button class="px" data-rm="${esc(id)}" title="Remove from selection" aria-label="Remove ${esc(p.name)}">×</button></span>`;
+  }).join('');
+  $('#presetBtns').innerHTML = pres;
+  $('#pubChips').innerHTML = chips || '<span class="small muted">No publishers selected. Tick some in <b>Spec profiles</b> at the top, or click a preset.</span>';
+  const n = scopeProfiles().length;
+  $('#scopeNote').innerHTML = !selected.length ? '' : `Showing results for <b>${n}</b> of ${selected.length} selected publisher${selected.length === 1 ? '' : 's'}. Click a publisher to show or hide it; the tiles, CSV and report follow what's showing.` +
+    (hidden.size ? ` <button class="linkbtn" data-showall>Show all</button>` : '');
+}
+function renderTabs() {
+  const ids = selected.includes(editId) ? selected : [editId, ...selected];
+  $('#specTabs').innerHTML = ids.map(id => { const p = prof(id); return p ? `<button class="tab ${id === editId ? 'on' : ''}" data-edit="${esc(id)}">${esc(p.name)}</button>` : ''; }).join('');
 }
 
 function renderProfiles() {
-  const opt = p => `<option value="${esc(p.id)}" ${p.id === active.id ? 'selected' : ''}>${esc(p.name)}</option>`;
-  const ready = profiles.filter(isReady), need = profiles.filter(p => !isReady(p));
-  $('#profile').innerHTML = `<optgroup label="Ready">${ready.map(opt).join('')}</optgroup>` +
-    (need.length ? `<optgroup label="Needs specs (checks use Hulu values)">${need.map(opt).join('')}</optgroup>` : '') +
-    `<option value="__new" ${active.id === '__new' ? 'selected' : ''}>+ Add a new publisher...</option>`;
+  if (selected.length && !selected.includes(editId)) editId = selected[0];
+  active = prof(editId) || prof(profiles[0].id);
+  editId = active.id;
+  renderPicker(); renderScope(); renderTabs();
   const cur = profiles.find(p => p.id === active.id);
   const isNew = active.id === '__new';
   $('#specPub').innerHTML = isNew ? `<input id="newPub" placeholder="Publisher name, e.g. Peacock" value="${esc(active.name === 'New publisher' ? '' : active.name)}">` : `<b>${esc(active.name)}</b>`;
   const st = isNew ? 'New, not saved yet' : !cur ? '' : isReady(cur) ? 'Ready' : 'Needs specs: fields start from Hulu values, change what differs and save';
   const who = cur && cur.updatedBy ? `Last updated by <b>${esc(cur.updatedBy)}</b>${cur.updatedAt ? ' on ' + esc(fmtDate(cur.updatedAt)) : ''}.` : cur?.builtin ? 'Built into the page.' : '';
   $('#specMeta').innerHTML = [st && `<span class="chip ${cur && !isReady(cur) || isNew ? 'warn' : ''}">${esc(st)}</span>`, who].filter(Boolean).join(' ');
-  $('#profileWho').textContent = cur && cur.updatedBy ? `Updated by ${cur.updatedBy}${cur.updatedAt ? ', ' + fmtDate(cur.updatedAt) : ''}` : '';
   $('#tgrid').innerHTML = FIELDS.map(([k, l]) => `<label>${esc(l)}<input data-k="${k}" value="${esc(active[k])}"></label>`).join('');
   $('#specSource').value = active.source || '';
   $('#specNotes').value = active.notes || '';
@@ -723,14 +842,45 @@ function renderProfiles() {
   $('#saveHint').textContent = !SPEC_API || !remoteOk ? 'Saving turns on once the team spec list is connected.' : 'Saves for everyone right away. Your name and the date are recorded.';
 }
 
-$('#profile').addEventListener('change', e => {
-  if (e.target.value === '__new') { active = { ...HULU, id: '__new', name: 'New publisher', source: '', notes: '' }; renderProfiles(); render(); setSpecsOpen(true); $('#newPub')?.focus(); return; }
-  selectProfile(e.target.value);
+const ppMenu = $('#ppMenu');
+function setPicker(open) { ppMenu.hidden = !open; $('#ppBtn').setAttribute('aria-expanded', String(open)); if (open) renderPicker(); }
+$('#ppBtn').addEventListener('click', e => { e.stopPropagation(); setPicker(ppMenu.hidden); });
+ppMenu.addEventListener('change', e => {
+  const id = e.target.dataset.pid; if (!id) return;
+  if (e.target.checked) { if (!selected.includes(id)) selected.push(id); hidden.delete(id); if (selected.length === 1) editId = id; }
+  else { selected = selected.filter(x => x !== id); hidden.delete(id); if (id === '__new') delete work.__new; }
+  persistScope(); renderProfiles(); render();
 });
+ppMenu.addEventListener('click', e => {
+  const a = e.target.closest('[data-ppact]')?.dataset.ppact; if (!a) return;
+  if (a === 'done') setPicker(false);
+  else if (a === 'none') { selected = []; hidden.clear(); delete work.__new; persistScope(); renderProfiles(); render(); }
+  else if (a === 'new') { setPicker(false); newPublisher(); }
+});
+document.addEventListener('click', e => { if (!ppMenu.hidden && !e.target.closest('#pp')) setPicker(false); });
+$('#scope').addEventListener('click', e => {
+  const t = e.target.closest('[data-tog],[data-rm],[data-preset],[data-delpreset],[data-savepreset],[data-showall]'); if (!t) return;
+  const d = t.dataset;
+  if (d.tog) { hidden.has(d.tog) ? hidden.delete(d.tog) : hidden.add(d.tog); }
+  else if (d.rm) { selected = selected.filter(x => x !== d.rm); hidden.delete(d.rm); if (d.rm === '__new') delete work.__new; }
+  else if (d.preset !== undefined) { selected = presetIds(allPresets()[+d.preset]); hidden.clear(); if (selected.length) editId = selected[0]; }
+  else if (d.delpreset !== undefined) {
+    const pr = allPresets()[+d.delpreset];
+    if (!confirm(`Delete the preset "${pr.name}"?`)) return;
+    store.set('presets', (store.get('presets') || []).filter(x => x.name !== pr.name));
+  } else if ('savepreset' in d) {
+    const name = (prompt('Name this preset, e.g. "Q1 CTV buy". It is saved in this browser.') || '').trim(); if (!name) return;
+    const list = (store.get('presets') || []).filter(x => x.name !== name);
+    list.push({ name, ids: selected.filter(id => id !== '__new') });
+    store.set('presets', list);
+  } else if ('showall' in d) hidden.clear();
+  persistScope(); renderProfiles(); render();
+});
+$('#specTabs').addEventListener('click', e => { const id = e.target.closest('[data-edit]')?.dataset.edit; if (!id || id === editId) return; editId = id; renderProfiles(); specMsg(''); });
 $('#tgrid').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; e.target.classList.remove('filled'); active[k] = e.target.value; render(); });
 $('#specSource').addEventListener('input', e => { active.source = e.target.value; });
 $('#specNotes').addEventListener('input', e => { active.notes = e.target.value; });
-$('#specPub').addEventListener('input', e => { if (e.target.id === 'newPub') active.name = e.target.value || 'New publisher'; });
+$('#specPub').addEventListener('input', e => { if (e.target.id === 'newPub') { active.name = e.target.value || 'New publisher'; renderScope(); renderTabs(); renderPicker(); render(); } });
 function setSpecsOpen(on) { $('#thresh').classList.toggle('on', on); $('#btnThresh').classList.toggle('primary', on); $('#btnThresh').textContent = on ? 'Close specs' : 'Specs'; }
 $('#btnThresh').addEventListener('click', () => setSpecsOpen(!$('#thresh').classList.contains('on')));
 $('#btnCloseSpecs').addEventListener('click', () => setSpecsOpen(false));
@@ -738,10 +888,15 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (!$('#modal').hidden) { closeGuide(); return; }
   if (e.target.closest?.('input, textarea')) return;
-  if ($('#sharePanel').classList.contains('on')) setShareOpen(false);
+  if (!ppMenu.hidden) { setPicker(false); $('#ppBtn').focus(); }
+  else if ($('#sharePanel').classList.contains('on')) setShareOpen(false);
   else if ($('#thresh').classList.contains('on')) setSpecsOpen(false);
 });
-$('#btnReset').addEventListener('click', () => { if (active.id === '__new') { active = { ...HULU, id: '__new', name: 'New publisher', source: '', notes: '' }; renderProfiles(); render(); } else selectProfile(active.id, false); specMsg(''); });
+$('#btnReset').addEventListener('click', () => {
+  if (active.id === '__new') work.__new = { ...HULU, id: '__new', name: 'New publisher', source: '', notes: '' };
+  else delete work[active.id]; // drop unsaved edits; prof() rebuilds it from the saved profile
+  renderProfiles(); render(); specMsg('');
+});
 
 function specMsg(t, kind = '') { const el = $('#specMsg'); el.textContent = t; el.className = 'small ' + kind; }
 async function api(body) {
@@ -763,13 +918,16 @@ $('#btnSave').addEventListener('click', async () => {
     const { name, key } = creds();
     const pub = active.id === '__new' ? ($('#newPub')?.value || '').trim() : active.name;
     if (!pub) throw new Error('Enter the publisher name.');
-    if (active.id === '__new' && profiles.some(p => p.name.toLowerCase() === pub.toLowerCase())) throw new Error(`${pub} is already in the list. Pick it from the Spec profile menu to update it.`);
+    if (active.id === '__new' && profiles.some(p => p.name.toLowerCase() === pub.toLowerCase())) throw new Error(`${pub} is already in the list. Tick it in the Spec profiles menu to update it.`);
     const profile = { id: active.id === '__new' ? 'new' : active.id, publisher: pub, spec_source: active.source || '', notes: active.notes || '' };
     SPEC_KEYS.forEach(k => profile[k] = active[k] ?? '');
     specMsg('Saving...');
     const { profile: saved } = await api({ action: 'save', name, key, profile });
     const i = profiles.findIndex(p => p.id === saved.id);
     if (i >= 0) profiles[i] = saved; else profiles.push(saved);
+    const was = active.id;
+    delete work[was]; delete work[saved.id];
+    selected = selected.map(id => id === was ? saved.id : id);
     selectProfile(saved.id);
     specMsg(`Saved ${saved.name} for the whole team.`, 'ok');
   } catch (e) { specMsg(e.message, 'err'); }
@@ -812,7 +970,7 @@ $('#importFile').addEventListener('change', async e => {
   if (!known.length) { specMsg('That file does not look like the spec template. Download the template and fill in the value column.', 'err'); return; }
   const pub = map.publisher;
   const match = pub && profiles.find(p => p.name.toLowerCase() === pub.toLowerCase());
-  if (match) selectProfile(match.id); else if (pub) { active = { ...HULU, id: '__new', name: pub, source: '', notes: '' }; renderProfiles(); }
+  if (match) selectProfile(match.id); else if (pub) newPublisher(pub);
   SPEC_KEYS.forEach(k => { if (k in map) active[k] = map[k]; });
   if ('spec_source' in map) active.source = map.spec_source;
   if ('notes' in map) active.notes = map.notes;
@@ -875,7 +1033,7 @@ $('#btnDemo').addEventListener('click', async () => {
   const { default: demo } = await import('./demo-data.js?v=' + (new URL(import.meta.url).searchParams.get('v') || ''));
   clearDemo();
   for (const m of demo) items.push({ id: ++seq, m: structuredClone(m), status: 'done', progress: 1, demo: true });
-  $('#banner').innerHTML = '<b>Demo results.</b> These are real results from four sample files made to test the tool (one compliant, one built to fail nearly every check, one variable frame rate, one ProRes master). Switch the spec profile or edit thresholds to see results change. Dropping your own files clears the demo.';
+  $('#banner').innerHTML = '<b>Demo results.</b> These are real results from four sample files made to test the tool (one compliant, one built to fail nearly every check, one variable frame rate, one ProRes master). Tick more publishers in Spec profiles, toggle them in Publishers, or edit specs to see results change. Dropping your own files clears the demo.';
   $('#banner').classList.add('on');
   render();
 });
@@ -938,22 +1096,22 @@ $('#btnClear').addEventListener('click', resetAll);
 /* ---------------- Instructions ---------------- */
 const GUIDE = [
   { title: 'Check video files', when: 'You have spots to QA before trafficking them in CM360.',
-    steps: ['Pick the publisher in <b>Spec profile</b> at the top (Hulu is the default).', 'Drag video files or whole folders onto the drop area, or click it to choose files. <b>Choose a folder instead</b> picks a folder and every subfolder.', 'Files are checked one at a time. The first file downloads the analyzer (about 32 MB), then allow roughly 20 to 60 seconds per 30s spot.', 'Each file gets <b>Pass</b>, <b>Warnings</b> or <b>Fail</b>. Videos stay on your computer; nothing is uploaded.'],
+    steps: ['Tick one or more publishers in <b>Spec profiles</b> at the top, or click a preset under <b>Publishers</b> (Hulu is the default).', 'Drag video files or whole folders onto the drop area, or click it to choose files. <b>Choose a folder instead</b> picks a folder and every subfolder.', 'Files are checked one at a time. The first file downloads the analyzer (about 32 MB), then allow roughly 20 to 60 seconds per 30s spot.', 'Each file gets <b>Pass</b>, <b>Warnings</b> or <b>Fail</b>. Videos stay on your computer; nothing is uploaded.'],
     go: { label: 'Choose files', act: 'pick' } },
   { title: 'Read the results', when: 'Files are checked and you need to know what to fix.',
-    steps: ['The tiles count <b>Pass</b>, <b>Warnings</b> and <b>Fail</b>. Click a tile to show only those files; click it again to show all.', 'The colored chips under each file name are its problems at a glance.', 'Click a file to open it: a video preview, then every check with the spec, what was found, the result and <b>Fix for creative</b>.', 'Slate and end-card checks show frame grabs so you can judge by eye. <b>n/a</b> means the check doesn\'t apply (e.g. bitrate for ProRes); <b>Not measured</b> means it couldn\'t be measured.'],
+    steps: ['The tiles count <b>Pass</b>, <b>Warnings</b> and <b>Fail</b>. Click a tile to show only those files; click it again to show all. With several publishers showing, a file passes only if it passes all of them.', 'Click a publisher button under <b>Publishers</b> to show or hide its results. Each file shows a badge per publisher, and its checks side by side with a column per publisher.', 'The colored chips under each file name are its problems at a glance.', 'Click a file to open it: a video preview, then every check with the spec, what was found, the result and <b>Fix for creative</b>.', 'Slate and end-card checks show frame grabs so you can judge by eye. <b>n/a</b> means the check doesn\'t apply (e.g. bitrate for ProRes); <b>Not measured</b> means it couldn\'t be measured.'],
     go: { label: 'Try the demo', act: 'demo' } },
   { title: 'Change or add a publisher spec', when: 'The publisher isn\'t Hulu, or their specs differ.',
-    steps: ['Pick the publisher in <b>Spec profile</b>, or choose <b>+ Add a new publisher...</b>.', 'Click <b>Specs</b> to open the editor. Changing any value re-checks every file instantly.', 'Or click <b>Download template (CSV)</b>, fill in the value column in Excel, save as CSV and click <b>Import template</b>.', '<b>Save to team list</b> and <b>Fill from spec page</b> turn on once the team spec list is connected. Until then, edits last only for this visit.'],
+    steps: ['Tick the publisher in <b>Spec profiles</b>, or click <b>+ Add a new publisher...</b> at the bottom of that menu.', 'Click <b>Specs</b> to open the editor. It has a tab per selected publisher; changing any value re-checks every file instantly.', 'Or click <b>Download template (CSV)</b>, fill in the value column in Excel, save as CSV and click <b>Import template</b>.', '<b>Save to team list</b> and <b>Fill from spec page</b> turn on once the team spec list is connected. Until then, edits last only for this visit.'],
     go: { label: 'Open the spec editor', act: 'specs' } },
   { title: 'Share results with a client or teammate', when: 'Someone needs to see the results and fix the files, without using this tool.',
-    steps: ['Click <b>Share report</b> at the top.', 'Add your name and an optional note (e.g. what to fix and by when). Tick <b>Only include files with warnings or fails</b> if you want just the problems.', '<b>Copy share link</b>: a read-only report page with every check and fix. No thumbnails, so it stays short enough for email or chat.', '<b>Download report (.html)</b>: the same report with thumbnails and frame grabs in one file to attach. Use <b>Preview</b> to see what they\'ll see.'],
+    steps: ['Click <b>Share report</b> at the top.', 'Add your name and an optional note (e.g. what to fix and by when). Tick <b>Only include files with warnings or fails</b> if you want just the problems.', '<b>Download report (.html)</b>: a read-only report with every check, fix, thumbnail and frame grab in one file to attach to an email. It covers the publishers that are showing.', 'Use <b>Preview</b> to see exactly what they\'ll see. There is no share link, so the report never reveals this site\'s address.'],
     go: { label: 'Open Share report', act: 'share', needs: true } },
   { title: 'Send issues or a spreadsheet', when: 'You want plain text for a ticket or a spreadsheet of everything.',
-    steps: ['Open a file and click <b>Copy issues for creative team</b> to copy its warnings and fails as text, ready to paste into Teams or an email.', 'Click <b>Export CSV</b> for one row per file with every check, for Excel or Sheets.'],
+    steps: ['Open a file and click <b>Copy issues for creative team</b> to copy its warnings and fails as text, ready to paste into Teams or an email.', 'Click <b>Export CSV</b> for one row per file per showing publisher, with every check, for Excel or Sheets.'],
     go: { label: 'Export CSV', act: 'csv', needs: true } },
   { title: 'Start over', when: 'You\'re done with this batch and want a clean page.',
-    steps: ['Click <b>Clear</b> at the top.', 'All files and results are removed and every panel closes. If files are still being checked, you\'ll be asked first.', 'Your spec profile and any spec edits stay as they are.'] },
+    steps: ['Click <b>Clear</b> at the top.', 'All files and results are removed and every panel closes. If files are still being checked, you\'ll be asked first.', 'Your selected publishers and any spec edits stay as they are.'] },
 ];
 function guideHtml() {
   const hasResults = items.some(it => resultOf(it));
@@ -982,4 +1140,4 @@ $('#modal').addEventListener('click', e => {
 });
 
 renderProfiles(); render(); loadProfiles();
-window.__vv = { items, evaluate, get active() { return active; } };
+window.__vv = { items, evaluate, get active() { return active; }, get selected() { return selected; }, scopeProfiles };

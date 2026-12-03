@@ -63,6 +63,7 @@ header.top { border-bottom: 1px solid var(--ring); background: var(--page); }
 .facts { color: var(--ink-2); font-size: 12.5px; margin-top: 2px; }
 .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
 .chip { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--ring); }
+.chip.pub { background: var(--accent-wash); color: var(--accent); font-weight: 600; }
 .chip.fail { background: var(--bad-wash); color: var(--bad-ink); }
 .chip.warn { background: var(--warn-wash); color: var(--warn-ink); }
 .badge { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: .04em; }
@@ -173,13 +174,13 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
           return `${gr}<tr class="${st === 'fail' || st === 'warn' ? 'issue' : ''}"><td>${esc(label)}</td><td>${esc(expected)}</td><td>${esc(found)}${stills.length ? `<div class="stills">${stills.map(u => `<img class="still" src="${u}" alt="Still frame">`).join('')}</div>` : ''}</td><td class="st ${esc(st)}">${STATUS[st] || esc(st)}</td><td class="fix">${esc(fix)}</td></tr>`;
         }).join('');
         body = `${th ? `<div class="preview"><img src="${th}" alt="Frame from ${esc(f.n)}"></div>` : ''}
-          <table><thead><tr><th>Check</th><th>Spec (${esc(R.spec)})</th><th>Found</th><th>Result</th><th>What to fix</th></tr></thead><tbody>${rows}</tbody></table>
+          <table><thead><tr><th>Check</th><th>Spec (${esc(f.p || R.spec)})</th><th>Found</th><th>Result</th><th>What to fix</th></tr></thead><tbody>${rows}</tbody></table>
           ${issues.length ? `<div class="dactions"><button class="btn" data-copy="${i}">Copy issues as text</button></div>` : ''}`;
       }
       return `<div class="card ${esc(f.o)} ${open.has(i) ? 'open' : ''}">
         <div class="head" data-toggle="${i}" role="button" tabindex="0" aria-expanded="${open.has(i)}">
           ${anyThumb ? (th ? `<img class="thumb" src="${th}" alt="">` : '<div class="thumb"></div>') : ''}
-          <div><div class="fname">${esc(f.n)}${f.d ? ' <span class="chip">Demo</span>' : ''}</div>
+          <div><div class="fname">${esc(f.n)}${f.p ? ` <span class="chip pub">${esc(f.p)}</span>` : ''}${f.d ? ' <span class="chip">Demo</span>' : ''}</div>
             ${f.f ? `<div class="facts">📁 ${esc(f.f)}</div>` : ''}
             <div class="facts">${esc(f.x)}</div>
             ${f.e ? `<div class="facts" style="color:var(--bad-ink)">${esc(f.e)}</div>` : ''}
@@ -196,11 +197,11 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
           <span>Spec: <b>${esc(R.spec)}</b>${src}</span>
           ${dateStr ? `<span>Checked: <b>${esc(dateStr)}</b></span>` : ''}
           ${R.by ? `<span>Prepared by: <b>${esc(R.by)}</b></span>` : ''}
-          <span>${files.length} file${files.length === 1 ? '' : 's'}</span>
+          <span>${files.some(f => f.p) ? `${new Set(files.map(f => f.n)).size} files × ${new Set(files.map(f => f.p)).size} publishers` : `${files.length} file${files.length === 1 ? '' : 's'}`}</span>
         </div>
         ${R.note ? `<div class="note"><span class="who">Note${R.by ? ' from ' + esc(R.by) : ''}</span>${esc(R.note)}</div>` : ''}
       </section>
-      <div class="tiles">${[['all', 'Files'], ['pass', 'Pass'], ['warn', 'Warnings'], ['fail', 'Fail']]
+      <div class="tiles">${[['all', files.some(f => f.p) ? 'Results' : 'Files'], ['pass', 'Pass'], ['warn', 'Warnings'], ['fail', 'Fail']]
         .map(([k, l]) => `<button class="tile ${k} ${filter === k ? 'sel' : ''}" data-f="${k}"><div class="n">${counts[k]}</div><div class="l">${l}</div></button>`).join('')}</div>
       <div class="bar"><button class="btn" id="btnExpand">Expand all</button><button class="btn" id="btnCollapse">Collapse all</button>
         <span class="small muted">Click a file to see every check, what was found, and what to fix.</span></div>
@@ -209,7 +210,7 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
 
   function issuesText(f) {
     const bad = (f.c || []).filter(c => c[4] === 'fail' || c[4] === 'warn');
-    const lines = [`File: ${f.n}`, `Spec: ${R.spec}`, `Result: ${{ pass: 'Pass', warn: 'Pass with warnings', fail: 'Fail' }[f.o] || f.o}`, ''];
+    const lines = [`File: ${f.n}`, `Spec: ${f.p || R.spec}`, `Result: ${{ pass: 'Pass', warn: 'Pass with warnings', fail: 'Fail' }[f.o] || f.o}`, ''];
     for (const c of bad) lines.push(`${c[4] === 'fail' ? 'FAIL' : 'WARN'}: ${c[1]}. Spec: ${c[2]}. Found: ${c[3]}.${c[5] ? ' Fix: ' + c[5] : ''}`);
     return lines.join('\n');
   }

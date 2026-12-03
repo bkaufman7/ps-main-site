@@ -120,12 +120,43 @@ tr.grp td { background: var(--surface-2); font-weight: 700; font-size: 11.5px; t
 .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
 .btn.sm { padding: 4px 10px; font-size: 12.5px; }
 header.top .brand { gap: 8px; }
-#profile { max-width: 190px; }
+#ppLabel { display: inline-block; max-width: 130px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; white-space: nowrap; }
+.pp { position: relative; }
+.pp-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; width: 340px; max-height: 65vh; overflow: auto; background: var(--surface); border: 1px solid var(--ring-strong); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.18); padding: 6px; }
+.pp-menu[hidden] { display: none; }
+.pp-grp { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 8px 8px 4px; }
+.pp-item { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.pp-item:hover { background: var(--surface-2); }
+.pp-foot { position: sticky; bottom: -6px; display: flex; gap: 6px; align-items: center; background: var(--surface); border-top: 1px solid var(--ring); margin-top: 6px; padding: 8px 4px 4px; }
+.scope { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+.scope h3 { margin: 0 0 6px; }
+.srow { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: center; margin: 6px 0; }
+.slab { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.srow > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.pchip { display: inline-flex; border: 1px solid var(--ring-strong); border-radius: 8px; background: var(--surface); overflow: hidden; }
+.pchip.on { border-color: var(--accent); background: var(--accent-wash); }
+.pbtn { border: 0; background: none; padding: 5px 10px; cursor: pointer; font-size: 13px; color: var(--ink); }
+.pbtn.ghost { border: 1px dashed var(--ring-strong); border-radius: 8px; color: var(--ink-2); }
+.pbtn:disabled { opacity: .45; cursor: default; }
+.px { border: 0; border-left: 1px solid var(--ring); background: none; padding: 0 8px; cursor: pointer; color: var(--muted); font-size: 14px; }
+.px:hover { color: var(--bad-ink); }
+.tabs { display: flex; flex-wrap: wrap; gap: 2px; margin: 2px 0 10px; border-bottom: 1px solid var(--ring); }
+.tab { border: 0; background: none; padding: 6px 12px; cursor: pointer; border-bottom: 2px solid transparent; color: var(--ink-2); font-size: 13px; }
+.tab.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+.pbadges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.badge.sm { font-size: 11px; padding: 2px 8px; text-transform: none; letter-spacing: 0; font-weight: 600; }
+.exp { font-weight: 400; color: var(--muted); font-size: 11.5px; margin-top: 2px; white-space: normal; }
+th .exp.st { font-weight: 600; text-transform: none; letter-spacing: 0; }
+th .exp.pass { color: var(--good-ink); } th .exp.warn { color: var(--warn-ink); } th .exp.fail { color: var(--bad-ink); }
+th.pub { min-width: 130px; }
+.tscroll { overflow-x: auto; }
 #specPub input { border: 1px solid var(--ring-strong); background: var(--page); border-radius: 6px; padding: 5px 7px; width: 260px; }
 .empty { text-align: center; padding: 30px; color: var(--muted); }
 footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(--muted); font-size: 12px; }
 @media (max-width: 720px) {
   header.top { position: static; }
+  .srow { grid-template-columns: 1fr; gap: 4px; }
+  .pp-menu { right: auto; left: 0; width: min(340px, 90vw); }
   .tiles { grid-template-columns: repeat(3, minmax(0,1fr)); }
   .head { grid-template-columns: 80px 1fr; } .head .badge { grid-column: 2; justify-self: start; }
   .thumb { width: 80px; }
@@ -139,10 +170,10 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
     <a class="logo" href="/"><i>PS</i> Platform Solutions</a>
     <span class="muted">/ Video Spec Validator</span>
     <span class="spacer"></span>
-    <label class="inline small">Spec profile
-      <select id="profile"></select>
-    </label>
-    <span class="small muted" id="profileWho"></span>
+    <div class="pp" id="pp">
+      <button class="btn" id="ppBtn" aria-haspopup="true" aria-expanded="false">Spec profiles: <b id="ppLabel"></b> ▾</button>
+      <div class="pp-menu" id="ppMenu" hidden></div>
+    </div>
     <button class="btn" id="btnThresh">Specs</button>
     <button class="btn" id="btnDemo">Load demo</button>
     <button class="btn" id="btnShare" disabled>Share report</button>
@@ -155,7 +186,7 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
 <main>
   <section class="intro">
     <h1>Video Spec Validator</h1>
-    <p>Drop CTV video files here to check them against the publisher spec before trafficking in CM360. The checks follow Innovid's video spec list, with Hulu as the default profile. Files are analyzed in your browser and never uploaded.</p>
+    <p>Drop CTV video files here to check them against one or more publisher specs before trafficking in CM360. The checks follow Innovid's video spec list, with Hulu as the default profile; Hulu, Disney+, ESPN and Peacock official specs are built in. Files are analyzed in your browser and never uploaded.</p>
   </section>
 
   <div class="thresholds" id="thresh">
@@ -170,6 +201,7 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
       <button class="btn" id="btnReset">Reset</button>
       <button class="btn" id="btnCloseSpecs" aria-label="Close spec editor">✕ Close</button>
     </div>
+    <div class="tabs" id="specTabs" role="tablist" aria-label="Selected publishers"></div>
     <p class="small muted" id="specMeta" style="margin-bottom:10px"></p>
     <div class="tgrid" id="tgrid"></div>
     <div class="tgrid" style="margin-top:10px">
@@ -192,20 +224,19 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
       <span class="spacer"></span>
       <button class="btn" id="btnCloseShare" aria-label="Close share panel">✕ Close</button>
     </div>
-    <p class="small muted" style="max-width:860px">Makes a read-only report of these results for a teammate or client: the pass/fail summary and, per file, every check with what was found and what to fix. The recipient sees only the report, not the tool or the rest of the site. Videos are never uploaded, and the link carries only the results.</p>
+    <p class="small muted" style="max-width:860px">Makes a read-only report file of these results for a teammate or client: the pass/fail summary and, per file, every check with what was found and what to fix, for each publisher that's showing. It's a single file with no link back to this site, so it's safe to send outside the company. Videos are never uploaded.</p>
     <div class="sharegrid">
       <label>Prepared by<input id="shareBy" autocomplete="name" placeholder="Your name"></label>
       <label class="wide">Note to the recipient (optional)<textarea id="shareNote" rows="3" placeholder="e.g. Please fix the audio on the two failing spots and resend by Friday."></textarea></label>
     </div>
     <label class="inline small" style="margin-top:10px"><input type="checkbox" id="shareIssuesOnly"> Only include files with warnings or fails</label>
     <div class="savebar">
-      <button class="btn primary" id="btnShareLink">Copy share link</button>
+      <button class="btn primary" id="btnShareHtml">Download report (.html)</button>
       <button class="btn" id="btnShareOpen">Preview</button>
-      <button class="btn" id="btnShareHtml">Download report (.html)</button>
       <span class="small muted" id="shareSummary"></span>
     </div>
     <p id="shareMsg" class="small"></p>
-    <p class="small muted"><b>Link</b>: paste anywhere; no thumbnails or frame grabs (they'd make the link too long). <b>Download</b>: one file with thumbnails and frame grabs to attach to an email; opens in any browser, even offline.</p>
+    <p class="small muted"><b>Download</b>: one file with thumbnails and frame grabs to attach to an email; opens in any browser, even offline. <b>Preview</b> opens that same file here so you can see what they'll see.</p>
   </div>
 
   <div class="drop" id="drop" tabindex="0" role="button" aria-label="Add video files">
@@ -216,6 +247,13 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
   </div>
   <div class="banner" id="banner"></div>
   <p class="small muted" id="specStatus" style="margin:8px 2px 0"></p>
+
+  <section class="scope" id="scope" aria-label="Publishers to check against">
+    <h3>Check against</h3>
+    <div class="srow"><span class="slab">Presets</span><div id="presetBtns"></div></div>
+    <div class="srow"><span class="slab">Publishers</span><div id="pubChips"></div></div>
+    <p class="small muted" id="scopeNote" style="margin:6px 0 0"></p>
+  </section>
 
   <div class="tiles" id="tiles"></div>
   <div class="list" id="list"><div class="empty">No files yet. Drop files above, or click <b>Load demo</b> to see sample results.</div></div>
@@ -228,6 +266,6 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
 
 <div id="modal" class="modal" hidden><div class="modal-card" id="modalBody" role="dialog" aria-modal="true" aria-label="Instructions"></div></div>
 
-<script type="module" src="app.js?v=spec202612031600"></script>
+<script type="module" src="app.js?v=multi202612031611"></script>
 </body>
 </html>
