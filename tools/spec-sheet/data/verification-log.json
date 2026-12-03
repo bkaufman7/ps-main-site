@@ -952,6 +952,454 @@
     "Notes": "Meta's Threads help center publishes no image or video size. The dimensions shown are a common working size, not a Meta requirement.",
     "Source URL": "https://www.facebook.com/help/instagram/1217144552251333/"
    }
+  },
+  "X (Twitter)|Profile Photo": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://help.x.com/en/managing-your-account/common-issues-when-uploading-profile-photo"
+   }
+  },
+  "X (Twitter)|Header (Cover) Photo": {
+   "date": "2026-12-03",
+   "set": {
+    "Max file size": "Not specified",
+    "Notes": "X's help page gives the 1500×500 size but no header file-size limit.",
+    "Source URL": "https://help.x.com/en/managing-your-account/common-issues-when-uploading-profile-photo"
+   }
+  },
+  "X (Twitter)|In-Feed Video": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "Max 1920×1200 (or 1200×1900); min 32×32",
+    "Aspect ratio": "1:2.39 to 2.39:1",
+    "Duration": "Up to 140 sec; subscribers up to 4 hours",
+    "Other limits": "Max 40 fps; max 25 Mbps; subscribers: 1080p up to 2 hours, 720p for 2–4 hours",
+    "Source URL": "https://help.x.com/en/using-x/x-videos"
+   }
+  },
+  "X (Twitter)|Website Card Image": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://help.x.com/en/business-and-advertising/creative-ad-specifications"
+   }
+  },
+  "X (Twitter)|Image Ad with Website Card": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Primary 280 (each link uses 23); website title 70 (50 avoids truncation); GIFs render static; no BMP or TIFF",
+    "Source URL": "https://help.x.com/en/business-and-advertising/creative-ad-specifications"
+   }
+  },
+  "X (Twitter)|Image Ad with App Button": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Primary 280 (each link uses 23); app title from app store, truncated at 200; GIFs render static",
+    "Source URL": "https://help.x.com/en/business-and-advertising/creative-ad-specifications"
+   }
+  },
+  "X (Twitter)|Standalone Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "1200×1200 rec for 1:1; captions recommended; loops under 60s; H.264 4:2:0; AAC LC; 29.97/30fps rec, up to 60; 6–10Mbps at 1080p, 5–8Mbps at 720p; thumbnail PNG/JPEG up to 5MB",
+    "Source URL": "https://help.x.com/en/business-and-advertising/creative-ad-specifications"
+   }
+  },
+  "X (Twitter)|Vertical Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Notes": "X calls this unit Immersive Video Ads (Immersive Media Viewer).",
+    "Source URL": "https://help.x.com/en/business-and-advertising/creative-ad-specifications"
+   }
+  },
+  "X (Twitter)|Image Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "2–6 slides; one consistent ratio; 800×418 rec for 1.91:1; one destination for the carousel",
+    "Source URL": "https://help.x.com/en/business-and-advertising/creative-ad-specifications"
+   }
+  },
+  "X (Twitter)|Video Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "2–6 slides; 800×450 rec for 16:9; mixed media OK with a consistent ratio",
+    "Source URL": "https://help.x.com/en/business-and-advertising/creative-ad-specifications"
+   }
+  },
+  "X (Twitter)|Amplify Pre-roll": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://help.x.com/en/business-and-advertising/creative-ad-specifications"
+   }
+  },
+  "X (Twitter)|Amplify Sponsorship Video": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://help.x.com/en/business-and-advertising/creative-ad-specifications"
+   }
+  },
+  "X (Twitter)|Spotlight Takeover": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "Static image, MP4, GIF",
+    "Source URL": "https://help.x.com/en/business-and-advertising/creative-ad-specifications"
+   }
+  },
+  "X (Twitter)|X Live Stream": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "RTMP; H.264; 9Mbps rec, 12 max; AAC-LC audio 128kbps max; 30fps rec, 60 max; keyframe every 3s",
+    "Source URL": "https://help.x.com/en/business-and-advertising/creative-ad-specifications"
+   }
+  },
+  "LinkedIn|Profile Photo": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Between 400×400 and 7680×4320; no GIFs",
+    "Source URL": "https://www.linkedin.com/help/linkedin/answer/a549049"
+   }
+  },
+  "LinkedIn|Personal Cover Photo": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Recommended 1584×396; no GIFs",
+    "Source URL": "https://www.linkedin.com/help/linkedin/answer/a549049"
+   }
+  },
+  "LinkedIn|Company Logo": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 268×268; shown on light and dark backgrounds (transparent shows on white)",
+    "Source URL": "https://www.linkedin.com/help/linkedin/answer/a563309/image-specifications-for-your-linkedin-pages-and-career-pages"
+   }
+  },
+  "LinkedIn|Company Cover Photo": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "1512×256",
+    "Aspect ratio": "5.9:1",
+    "Other limits": "Min 1512×256; keep key details central, away from the lower-right corner",
+    "Source URL": "https://www.linkedin.com/help/linkedin/answer/a563309/image-specifications-for-your-linkedin-pages-and-career-pages"
+   }
+  },
+  "LinkedIn|Post Image": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "1080 wide recommended",
+    "Aspect ratio": "3:1 to 4:5",
+    "Max file size": "5MB",
+    "Other limits": "Min 552×276; 1080px wide recommended; ratio range 3:1 to 4:5; up to 20 images per post",
+    "Notes": "LinkedIn's help center no longer publishes a 1200×627 link-image size; this row now reflects the photo-post rules.",
+    "Source URL": "https://www.linkedin.com/help/linkedin/answer/a527229"
+   }
+  },
+  "LinkedIn|Post (Square)": {
+   "date": "2026-12-03",
+   "set": {
+    "Max file size": "5MB",
+    "Other limits": "Min 552×276; 1080px wide recommended; ratio range 3:1 to 4:5; up to 20 images per post",
+    "Source URL": "https://www.linkedin.com/help/linkedin/answer/a527229"
+   }
+  },
+  "LinkedIn|Post (Vertical)": {
+   "date": "2026-12-03",
+   "set": {
+    "Max file size": "5MB",
+    "Other limits": "Min 552×276; 1080px wide recommended; ratio range 3:1 to 4:5; up to 20 images per post",
+    "Source URL": "https://www.linkedin.com/help/linkedin/answer/a527229"
+   }
+  },
+  "LinkedIn|Article Cover": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Optimal 1920×1080; cropped to 16:9; no GIFs",
+    "Source URL": "https://www.linkedin.com/help/linkedin/answer/a518895"
+   }
+  },
+  "LinkedIn|Single Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "1200×628",
+    "Aspect ratio": "1.91:1 (also 1:1; 1:1.91 or 4:5 mobile only)",
+    "File types": "JPG, PNG, GIF",
+    "Max file size": "5MB",
+    "Other limits": "Min 640×360, max 7680×4320 (horizontal); headline 70; intro 150; description 70 (LAN only)",
+    "Source URL": "https://business.linkedin.com/advertise/ads/sponsored-content/single-image-ads/specs.html"
+   }
+  },
+  "LinkedIn|Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Max file size": "75KB–500MB",
+    "Duration": "3 sec–30 min",
+    "Other limits": "360–1920px wide and high; 5% tolerance; 30 fps rec; AAC or MPEG4 audio under 64kHz; headline 70 (max 200); intro 150 (max 600); thumbnail JPG/PNG up to 2MB",
+    "Source URL": "https://business.linkedin.com/advertise/ads/sponsored-content/video-ads/specs"
+   }
+  },
+  "LinkedIn|Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "At least 1080×1080",
+    "Other limits": "2–10 cards; card headline 45; intro 255; no video",
+    "Source URL": "https://business.linkedin.com/advertise/ads/sponsored-content/carousel-ads/specs"
+   }
+  },
+  "LinkedIn|Event Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "Pulled from the Event page",
+    "Other limits": "Intro text 600; event name 255; LinkedIn Event URL required",
+    "Source URL": "https://business.linkedin.com/advertise/ads/sponsored-content/event-ads/specs"
+   }
+  },
+  "LinkedIn|Document Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "Standard PDF page sizes (no fixed canvas)",
+    "Aspect ratio": "Vertical, horizontal or square",
+    "File types": "PDF, DOC, DOCX, PPT, PPTX",
+    "Other limits": "Under 10 pages rec; max 300 pages or 1M words; headline 70; intro 150; flatten layered PDFs",
+    "Source URL": "https://business.linkedin.com/advertise/ads/sponsored-content/document-ads/specs"
+   }
+  },
+  "LinkedIn|Thought Leader Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "Uses the original post (Single Image or Video ad specs)",
+    "File types": "Image or video from the original post",
+    "Other limits": "No headline, intro text or CTA edits; no multi-image, poll or document posts",
+    "Source URL": "https://business.linkedin.com/advertise/ads/sponsored-content/thought-leader-ads/specs"
+   }
+  },
+  "LinkedIn|Connected TV Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "1920×1080 (1280×720 allowed)",
+    "Duration": "6, 15, 30, 45, 60, 75 or 90 sec (6/15/30/60 rec)",
+    "Other limits": "H.264; 12Mbps+ (15–40 rec); constant 23.98–30 fps (29.97 rec); PCM or AAC 192kbps+, 48kHz, -23 LUFS; 4:2:0 (4:2:2 rec)",
+    "Source URL": "https://business.linkedin.com/advertise/ads/sponsored-content/connected-tv-ads/specs"
+   }
+  },
+  "LinkedIn|Article and Newsletter Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Uses Single Image ad specs; promotes a native article or newsletter; no headline/intro edits",
+    "Source URL": "https://business.linkedin.com/advertise/ads/sponsored-content/articles-and-newsletters-ads/specs"
+   }
+  },
+  "LinkedIn|Job Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "Not specified",
+    "Aspect ratio": "Not specified",
+    "File types": "n/a",
+    "Other limits": "Intro text 150 to avoid truncation (desktop max 3,000); promotes a LinkedIn job posting",
+    "Source URL": "https://www.linkedin.com/help/linkedin/answer/a420762"
+   }
+  },
+  "LinkedIn|Conversation Ad Banner": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "300×250 max (optional banner)",
+    "Max file size": "2MB",
+    "Other limits": "Message 8,000; custom footer 20,000; CTA 25; banner shows on desktop only",
+    "Source URL": "https://business.linkedin.com/advertise/ads/sponsored-messaging/conversation-ads/specs"
+   }
+  },
+  "LinkedIn|Message Ad Banner": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "300×250 max (optional banner)",
+    "Max file size": "2MB",
+    "Other limits": "Message 8,000; custom footer 20,000; CTA 25; banner shows on desktop only",
+    "Source URL": "https://business.linkedin.com/advertise/ads/sponsored-messaging/message-ads/specs"
+   }
+  },
+  "LinkedIn|Lead Gen Form": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "n/a (form attaches to an ad)",
+    "Aspect ratio": "n/a",
+    "File types": "n/a",
+    "Other limits": "Up to 12 fields (3–4 rec); up to 3 custom questions of 100 chars; offer headline 60; CTA 20; confirmation 300",
+    "Source URL": "https://business.linkedin.com/advertise/ads/sponsored-content/lead-gen-ads/specs"
+   }
+  },
+  "LinkedIn|Spotlight Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "100×100 logo; optional 300×250 background",
+    "Max file size": "2MB",
+    "Other limits": "Headline 50; description 70; company name 25; CTA 18",
+    "Source URL": "https://business.linkedin.com/advertise/ads/dynamic-ads/spotlight-ads"
+   }
+  },
+  "LinkedIn|Follower Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Max file size": "2MB",
+    "Other limits": "Headline 50; description 70; company name 25",
+    "Source URL": "https://business.linkedin.com/advertise/ads/dynamic-ads/follower-ads"
+   }
+  },
+  "Pinterest|Profile Photo": {
+   "date": "2026-12-03",
+   "set": {
+    "Notes": "Pinterest's help page gives no size for this. The dimensions shown are a common working size, not a Pinterest requirement.",
+    "Source URL": "https://help.pinterest.com/en/article/edit-your-profile"
+   }
+  },
+  "Pinterest|Profile Cover Photo": {
+   "date": "2026-12-03",
+   "set": {
+    "Max file size": "Not specified",
+    "Other limits": "Min 800×450; business accounts only",
+    "Source URL": "https://help.pinterest.com/en/business/article/personalize-your-profile"
+   }
+  },
+  "Pinterest|Board Cover": {
+   "date": "2026-12-03",
+   "set": {
+    "Notes": "Pinterest's help page gives no size for this. The dimensions shown are a common working size, not a Pinterest requirement.",
+    "Source URL": "https://help.pinterest.com/en/article/edit-a-board"
+   }
+  },
+  "Pinterest|Standard Pin (image)": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "BMP, JPG, PNG, TIFF, WEBP",
+    "Max file size": "20MB on web; 1GB recommended on mobile",
+    "Other limits": "Title 100; text box 250; description 800; safe zone 270 top, 65 left, 195 right, 790 bottom",
+    "Notes": "2:3 (1000×1500) is the ratio Pinterest recommends on its ad specs page.",
+    "Source URL": "https://help.pinterest.com/en/article/review-pin-specs"
+   }
+  },
+  "Pinterest|Square Pin": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "BMP, JPG, PNG, TIFF, WEBP",
+    "Max file size": "20MB on web; 1GB recommended on mobile",
+    "Other limits": "Title 100; text box 250; description 800; safe zone 270 top, 65 left, 195 right, 790 bottom",
+    "Source URL": "https://help.pinterest.com/en/article/review-pin-specs"
+   }
+  },
+  "Pinterest|Long Pin": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "BMP, JPG, PNG, TIFF, WEBP",
+    "Max file size": "20MB on web; 1GB recommended on mobile",
+    "Other limits": "Title 100; text box 250; description 800; safe zone 270 top, 65 left, 195 right, 790 bottom",
+    "Notes": "Pinterest's Pin specs page doesn't list a 1:2 image size; 1:2 is listed as a video option.",
+    "Source URL": "https://help.pinterest.com/en/article/review-pin-specs"
+   }
+  },
+  "Pinterest|Full-screen Pin (image)": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "BMP, JPG, PNG, TIFF, WEBP",
+    "Max file size": "20MB on web; 1GB recommended on mobile",
+    "Other limits": "Title 100; text box 250; description 800; safe zone 270 top, 65 left, 195 right, 790 bottom",
+    "Source URL": "https://help.pinterest.com/en/article/review-pin-specs"
+   }
+  },
+  "Pinterest|Standard Pin (video)": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "MP4, M4V; MOV on mobile",
+    "Max file size": "Not specified",
+    "Duration": "4 sec–5 min",
+    "Other limits": "H.264 or H.265; 9:16 (1080×1920) recommended; 1:2, 2:3, 3:4, 4:5, 1:1 also OK; title 100; description 800",
+    "Source URL": "https://help.pinterest.com/en/article/review-pin-specs"
+   }
+  },
+  "Pinterest|Full-screen Pin (video)": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "MP4, M4V; MOV on mobile",
+    "Max file size": "Not specified",
+    "Duration": "4 sec–5 min",
+    "Other limits": "H.264 or H.265; 9:16 (1080×1920) recommended; 1:2, 2:3, 3:4, 4:5, 1:1 also OK; title 100; description 800",
+    "Source URL": "https://help.pinterest.com/en/article/review-pin-specs"
+   }
+  },
+  "Pinterest|Standard Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Title 100 (first 40 shown); description 800; taller than 2:3 may be cut off",
+    "Source URL": "https://help.pinterest.com/en/business/article/pinterest-product-specs"
+   }
+  },
+  "Pinterest|Quiz Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Title and result Pins 2:3; up to 3 result Pins; quiz title 100; questions 96; answers 48; result title 100, description 800; text overlay max 10 words; video on mobile only; safe zone 342×376",
+    "Source URL": "https://help.pinterest.com/en/business/article/pinterest-product-specs"
+   }
+  },
+  "Pinterest|Showcase Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Aspect ratio": "2:3 (features 1:1 static)",
+    "Other limits": "Up to 4 cards plus title Pin; 1–3 features per card; feature titles 50; text overlay max 10 words; safe zone 342×430; keep bottom 80px clear; video on mobile only",
+    "Source URL": "https://help.pinterest.com/en/business/article/pinterest-product-specs"
+   }
+  },
+  "Pinterest|Premiere Spotlight": {
+   "date": "2026-12-03",
+   "set": {
+    "Notes": "Not listed on Pinterest's ad specs page as of 2026-12-03. Confirm with your Pinterest rep before using.",
+    "Source URL": "https://help.pinterest.com/en/business/article/pinterest-product-specs"
+   }
+  },
+  "Pinterest|Idea Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Duration": "Up to 5 min",
+    "Other limits": "H.264 or H.265; title 100; on-page text 250; safe zone 270 top, 65 left, 195 right, 440 bottom; video on mobile only",
+    "Source URL": "https://help.pinterest.com/en/business/article/pinterest-product-specs"
+   }
+  },
+  "Pinterest|Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Aspect ratio": "1:1 or 2:3",
+    "Other limits": "2–5 images (sales objective: 2–10 images or videos from catalog); title 100; description 800",
+    "Source URL": "https://help.pinterest.com/en/business/article/pinterest-product-specs"
+   }
+  },
+  "Pinterest|Max-width Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Duration": "4 sec–15 min (6–15 sec rec)",
+    "Other limits": "H.264 or H.265; cannot be taller than 1:1; paid only; title 100; description 800",
+    "Source URL": "https://help.pinterest.com/en/business/article/pinterest-product-specs"
+   }
+  },
+  "Pinterest|Standard Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Duration": "4 sec–15 min (6–15 sec rec)",
+    "Other limits": "H.264 or H.265; taller than 1.91:1, shorter than 1:2; title 100; description 800",
+    "Source URL": "https://help.pinterest.com/en/business/article/pinterest-product-specs"
+   }
+  },
+  "Pinterest|Collections Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "JPG, PNG; MP4, MOV, M4V (video hero)",
+    "Max file size": "10MB images; 2GB video",
+    "Other limits": "1 hero (1:1 or 2:3); 3+ secondary rec, max 24, all 1:1 or all 2:3; video hero 4 sec–15 min",
+    "Source URL": "https://help.pinterest.com/en/business/article/pinterest-product-specs"
+   }
+  },
+  "Pinterest|Max-width Collections Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Aspect ratio": "Video hero 1:1 or 16:9; image hero 1:1 or 2:3",
+    "File types": "JPG, PNG; MP4, MOV, M4V",
+    "Max file size": "10MB images; 2GB video",
+    "Other limits": "4+ secondary Pins rec, all 1:1 or all 2:3; video 4 sec–15 min",
+    "Source URL": "https://help.pinterest.com/en/business/article/pinterest-product-specs"
+   }
   }
  }
 }
