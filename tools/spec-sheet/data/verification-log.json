@@ -1,11 +1,456 @@
 {
  "about": "Rows checked against the platform's own spec page. Keyed by 'Platform|Spec'. 'set' holds corrected values; empty set = matched.",
  "checks": {
-  "Amazon Ads|Store Full-width Image with Text": {"date": "2026-12-03", "set": {"Notes": "3000×1500 minimum is for the text-over-image layout; the text-next-to-image layout minimum is 1500×1500."}},
-  "Amazon Ads|Store Large Image Tile": {"date": "2026-12-03", "set": {}},
-  "Amazon Ads|Store Medium Image Tile": {"date": "2026-12-03", "set": {}},
-  "Amazon Ads|Store Small Image Tile": {"date": "2026-12-03", "set": {}},
-  "Amazon Ads|Store Full-width Video Tile": {"date": "2026-12-03", "set": {}},
-  "Amazon Ads|Store Full-width Background Video": {"date": "2026-12-03", "set": {"Notes": "Max height 1500 px applies to the full-width tile; large tiles 640 px, medium tiles 320 px."}}
+  "Amazon Ads|Store Full-width Image with Text": {
+   "date": "2026-12-03",
+   "set": {
+    "Notes": "3000×1500 minimum is for the text-over-image layout; the text-next-to-image layout minimum is 1500×1500."
+   }
+  },
+  "Amazon Ads|Store Large Image Tile": {
+   "date": "2026-12-03",
+   "set": {}
+  },
+  "Amazon Ads|Store Medium Image Tile": {
+   "date": "2026-12-03",
+   "set": {}
+  },
+  "Amazon Ads|Store Small Image Tile": {
+   "date": "2026-12-03",
+   "set": {}
+  },
+  "Amazon Ads|Store Full-width Video Tile": {
+   "date": "2026-12-03",
+   "set": {}
+  },
+  "Amazon Ads|Store Full-width Background Video": {
+   "date": "2026-12-03",
+   "set": {
+    "Notes": "Max height 1500 px applies to the full-width tile; large tiles 640 px, medium tiles 320 px."
+   }
+  },
+  "Snapchat|Sponsored Snap": {
+   "date": "2026-12-03",
+   "set": {}
+  },
+  "Snapchat|Single Image Ad": {
+   "date": "2026-12-03",
+   "set": {}
+  },
+  "Snapchat|Single Video Ad": {
+   "date": "2026-12-03",
+   "set": {}
+  },
+  "Snapchat|Story Ad": {
+   "date": "2026-12-03",
+   "set": {}
+  },
+  "Snapchat|Collection Ad": {
+   "date": "2026-12-03",
+   "set": {}
+  },
+  "Snapchat|Commercial": {
+   "date": "2026-12-03",
+   "set": {}
+  },
+  "Snapchat|Static AR Filter": {
+   "date": "2026-12-03",
+   "set": {}
+  },
+  "Snapchat|Animated AR Filter": {
+   "date": "2026-12-03",
+   "set": {}
+  },
+  "Snapchat|Sponsored Lens Branding Canvas": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "Not specified",
+    "Aspect ratio": "n/a",
+    "File types": "Built in Lens Web Builder or Lens Studio",
+    "Other limits": "Visible logo or brand name required on Face and World Lenses; place it top left or top right under the UI; Snapchat adds a 2-second SPONSORED label",
+    "Notes": "Snapchat's ad formats page gives no canvas size for Lenses."
+   }
+  },
+  "Etsy|Shop Logo": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Recommended size; animated GIF and transparent PNG not supported (transparent areas show black)"
+   }
+  },
+  "Etsy|Profile Photo": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Recommended size"
+   }
+  },
+  "Etsy|Team Logo": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Recommended size"
+   }
+  },
+  "Etsy|Listing Image": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "At least 2000px wide and tall recommended; first photo at least 635px; first photo should be landscape or square; files over 1MB may not finish uploading"
+   }
+  },
+  "Etsy|Order Receipt Banner": {
+   "date": "2026-12-03",
+   "set": {}
+  },
+  "Etsy|Mini Shop Banner": {
+   "date": "2026-12-03",
+   "set": {}
+  },
+  "Etsy|Big Shop Banner": {
+   "date": "2026-12-03",
+   "set": {}
+  },
+  "Etsy|Carousel Banner": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Recommended size; Etsy Plus only"
+   }
+  },
+  "Etsy|Collage Banner (2 images)": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "JPG, GIF, PNG, SVG, HEIC",
+    "Other limits": "Minimum size; Etsy Plus only"
+   }
+  },
+  "Etsy|Collage Banner (3 images)": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "JPG, GIF, PNG, SVG, HEIC",
+    "Other limits": "Minimum size; Etsy Plus only"
+   }
+  },
+  "Etsy|Collage Banner (4 images)": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "JPG, GIF, PNG, SVG, HEIC",
+    "Other limits": "Minimum size; Etsy Plus only"
+   }
+  },
+  "Nextdoor|Newsfeed Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Advertiser name 70; headline 70; body 1700 (90 before truncation); CTA 45; 100×100 logo (cropped circular)",
+    "Source URL": "https://business.nextdoor.com/en-us/nam/nextdoor-ads-manager/creative-specs"
+   }
+  },
+  "Nextdoor|Newsfeed Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "Not specified",
+    "Aspect ratio": "16:9 or 1:1",
+    "Duration": "2–300 sec; under 30 recommended",
+    "Other limits": "Advertiser name 70; headline 70; body 1700 (90 before truncation); CTA 45; 100×100 logo; subtitles recommended; thumbnail auto-generated",
+    "Source URL": "https://business.nextdoor.com/en-us/nam/nextdoor-ads-manager/creative-specs"
+   }
+  },
+  "Nextdoor|Newsfeed Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "2–10 images; per-card offer text, CTA and URL; advertiser name 70; headline 70; body 1700; CTA 30",
+    "Source URL": "https://business.nextdoor.com/en-us/nam/nextdoor-ads-manager/creative-specs"
+   }
+  },
+  "Nextdoor|Lead Gen Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Content type": "Image or video",
+    "Dimensions": "Not specified",
+    "Aspect ratio": "16:9 or 1:1",
+    "File types": "JPEG, PNG; MP4, MOV",
+    "Max file size": "150MB image; 500MB video",
+    "Other limits": "2–11 form fields; up to 3 custom and 3 multiple-choice questions; privacy policy URL required; headline 70; body 1700; CTA 45",
+    "Source URL": "https://business.nextdoor.com/en-us/nam/nextdoor-ads-manager/creative-specs"
+   }
+  },
+  "Nextdoor|For Sale & Free Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "Not specified",
+    "Other limits": "Advertiser name 70; headline 70 (2 lines); product-only images perform best",
+    "Source URL": "https://business.nextdoor.com/en-us/nam/nextdoor-ads-manager/creative-specs"
+   }
+  },
+  "Nextdoor|Right Hand Rail Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "Not specified",
+    "Other limits": "Advertiser name 70; headline 70; CTA 45; desktop only; avoid text in the image",
+    "Source URL": "https://business.nextdoor.com/en-us/nam/nextdoor-ads-manager/creative-specs"
+   }
+  },
+  "Amazon Ads|Display Medium Rectangle": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Mobile and desktop; static only; CTA added by the template (don't add your own); 72 ppi"
+   }
+  },
+  "Amazon Ads|Display Mobile Banner": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Mobile and desktop; static only; CTA added by the template"
+   }
+  },
+  "Amazon Ads|Display Half Page": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Desktop; static only; CTA added by the template"
+   }
+  },
+  "Amazon Ads|Display Leaderboard": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Desktop; static only; CTA added by the template"
+   }
+  },
+  "Amazon Ads|Display Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "1920×1080 or higher; 4 Mbps+; 23.976 (recommended), 24, 25 or 29.97 fps; audio 192 kbps+, 44.1 or 48 kHz, stereo or mono; no letterbox or pillarbox"
+   }
+  },
+  "Amazon Ads|Sponsored Brands Video": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "1280×720, 1920×1080 or 3840×2160",
+    "Other limits": "1 Mbps+; 23.976, 24, 25, 29.97, 29.98 or 30 fps; audio 96 kbps+, 44.1 kHz or higher, stereo or mono; no letterbox or pillarbox"
+   }
+  },
+  "Microsoft Advertising|Audience Network Landscape Image": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 703×368; other landscape ratios accepted (1.78, 1.72, 1.69, 1.55, 1.5, 1.33:1)",
+    "Notes": "Microsoft's spec PDF was last updated Apr 18, 2022."
+   }
+  },
+  "Microsoft Advertising|Audience Network Square Image": {
+   "date": "2026-12-03",
+   "set": {
+    "Notes": "Microsoft's spec PDF was last updated Apr 18, 2022."
+   }
+  },
+  "Microsoft Advertising|Audience Network Portrait Image": {
+   "date": "2026-12-03",
+   "set": {
+    "Notes": "Microsoft's spec PDF was last updated Apr 18, 2022."
+   }
+  },
+  "Microsoft Advertising|Audience Network Outstream Video": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "1280×720 at 3000 kbps recommended; min 480×270; AAC 196 kbps 44.1 kHz recommended; no captions; sound recommended",
+    "Notes": "Microsoft's spec PDF was last updated Apr 18, 2022."
+   }
+  },
+  "Google Ads|Performance Max (Landscape) image": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 600×314; JPG or PNG; up to 20 images",
+    "Source URL": "https://support.google.com/google-ads/answer/17091269?hl=en"
+   }
+  },
+  "Google Ads|Performance Max (Square) image": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 300×300; JPG or PNG; up to 20 images",
+    "Source URL": "https://support.google.com/google-ads/answer/17091269?hl=en"
+   }
+  },
+  "Google Ads|Performance Max (Portrait) image": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 480×600; JPG or PNG; up to 20 images",
+    "Source URL": "https://support.google.com/google-ads/answer/17091269?hl=en"
+   }
+  },
+  "Google Ads|Performance Max (Story) image": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "Not supported",
+    "Aspect ratio": "n/a",
+    "Max file size": "n/a",
+    "Other limits": "Performance Max images are 1.91:1, 1:1 and 4:5 only; logos 1:1 (min 128×128) and 4:1 (1200×300, min 512×128)",
+    "Notes": "Google's Performance Max spec page lists no 9:16 image. Use the 4:5 vertical image.",
+    "Source URL": "https://support.google.com/google-ads/answer/17091269?hl=en"
+   }
+  },
+  "Google Ads|Performance Max (Landscape) video": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "1920×1080",
+    "Aspect ratio": "16:9",
+    "Duration": "10 sec or more",
+    "File types": "MPEG-2/MPEG-4 recommended; MP4, MOV, WebM, ProRes, HEVC and more",
+    "Max file size": "Under 256GB",
+    "Other limits": "Up to 15 videos per asset group; 1 per orientation recommended; Google auto-generates video if none is uploaded",
+    "Source URL": "https://support.google.com/google-ads/answer/17091269?hl=en"
+   }
+  },
+  "Google Ads|Performance Max (Square) video": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "1080×1080",
+    "Aspect ratio": "1:1",
+    "Duration": "10 sec or more",
+    "File types": "MPEG-2/MPEG-4 recommended; MP4, MOV, WebM, ProRes, HEVC and more",
+    "Max file size": "Under 256GB",
+    "Other limits": "Up to 15 videos per asset group; 1 per orientation recommended",
+    "Source URL": "https://support.google.com/google-ads/answer/17091269?hl=en"
+   }
+  },
+  "Google Ads|Performance Max (Portrait) video": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "Not supported",
+    "Aspect ratio": "n/a",
+    "Duration": "n/a",
+    "Max file size": "n/a",
+    "Other limits": "Performance Max video ratios are 16:9, 1:1 and 9:16",
+    "Notes": "Google's Performance Max page lists no 4:5 video. Use 9:16 for vertical.",
+    "Source URL": "https://support.google.com/google-ads/answer/17091269?hl=en"
+   }
+  },
+  "Google Ads|Performance Max (Story) video": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "1080×1920",
+    "Aspect ratio": "9:16",
+    "Duration": "10 sec or more",
+    "File types": "MPEG-2/MPEG-4 recommended; MP4, MOV, WebM, ProRes, HEVC and more",
+    "Max file size": "Under 256GB",
+    "Other limits": "Up to 15 videos per asset group; 1 per orientation recommended",
+    "Source URL": "https://support.google.com/google-ads/answer/17091269?hl=en"
+   }
+  },
+  "Google Ads|App Campaign (Square)": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 200×200; JPG or PNG; up to 20 images",
+    "Source URL": "https://support.google.com/google-ads/answer/17091671?hl=en"
+   }
+  },
+  "Google Ads|App Campaign (Landscape)": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 600×314; JPG or PNG; up to 20 images (App campaigns also take 4:5 at 1200×1500, min 320×400)",
+    "Source URL": "https://support.google.com/google-ads/answer/17091671?hl=en"
+   }
+  },
+  "Google Ads|App Campaign (Video)": {
+   "date": "2026-12-03",
+   "set": {
+    "Aspect ratio": "16:9, 9:16 or 1:1",
+    "Duration": "10–60 sec recommended",
+    "File types": "Upload to YouTube first",
+    "Max file size": "n/a (YouTube-hosted)",
+    "Other limits": "Up to 20 videos; at least 1 of each orientation recommended",
+    "Source URL": "https://support.google.com/google-ads/answer/17091671?hl=en"
+   }
+  },
+  "Google Ads|Display Campaign (Square)": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "600×600",
+    "Other limits": "Min 300×300; up to 15 images (responsive display ads)",
+    "Source URL": "https://support.google.com/google-ads/answer/17090561?hl=en"
+   }
+  },
+  "Google Ads|Display Campaign (Landscape)": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 600×314; up to 15 images (responsive display ads)",
+    "Source URL": "https://support.google.com/google-ads/answer/17090561?hl=en"
+   }
+  },
+  "Google Ads|Demand Gen (Landscape)": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 600×314; 1–20 images, 3 recommended",
+    "Source URL": "https://support.google.com/google-ads/answer/17091672?hl=en"
+   }
+  },
+  "Google Ads|Demand Gen (Square)": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 300×300; 1–20 images, 3 recommended",
+    "Source URL": "https://support.google.com/google-ads/answer/17091672?hl=en"
+   }
+  },
+  "Google Ads|Demand Gen (Portrait)": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 480×600; 1–20 images, 3 recommended",
+    "Source URL": "https://support.google.com/google-ads/answer/17091672?hl=en"
+   }
+  },
+  "Google Ads|Demand Gen (Logo)": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 144×144; 1–5 logos",
+    "Source URL": "https://support.google.com/google-ads/answer/17091672?hl=en"
+   }
+  },
+  "Google Ads|Search Campaign (Square)": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 300×300; image assets; 1–20 images",
+    "Source URL": "https://support.google.com/google-ads/answer/17092074?hl=en"
+   }
+  },
+  "Google Ads|Search Campaign (Landscape)": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 600×314; image assets; 1–20 images",
+    "Source URL": "https://support.google.com/google-ads/answer/17092074?hl=en"
+   }
+  },
+  "Google Ads|Search (Business Logo)": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 128×128; business information",
+    "Source URL": "https://support.google.com/google-ads/answer/17092074?hl=en"
+   }
+  },
+  "Google Ads|Video Campaign - In-stream": {
+   "date": "2026-12-03",
+   "set": {
+    "Aspect ratio": "16:9 (9:16 and 1:1 at 1080×1920 / 1080×1080 for Shorts and in-feed)",
+    "Duration": "15 sec recommended",
+    "File types": "MPEG-2/MPEG-4 recommended; MP4, MOV, WebM, ProRes, HEVC and more; no audio-only files",
+    "Max file size": "Under 256GB",
+    "Other limits": "Video reach campaigns",
+    "Source URL": "https://support.google.com/google-ads/answer/17091270?hl=en"
+   }
+  },
+  "Google Ads|Video Campaign - Bumper": {
+   "date": "2026-12-03",
+   "set": {
+    "Aspect ratio": "16:9",
+    "Duration": "6 sec",
+    "File types": "MPEG-2/MPEG-4 recommended; MP4, MOV, WebM, ProRes, HEVC and more",
+    "Max file size": "Under 256GB",
+    "Other limits": "Non-skippable; video reach campaigns",
+    "Source URL": "https://support.google.com/google-ads/answer/17091270?hl=en"
+   }
+  },
+  "Google Ads|YouTube Video Thumbnail": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://support.google.com/google-ads/answer/17091270?hl=en"
+   }
+  },
+  "Google Ads|YouTube Companion Banner": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://support.google.com/google-ads/answer/17091270?hl=en"
+   }
+  }
  }
 }
