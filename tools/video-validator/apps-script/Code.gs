@@ -11,7 +11,7 @@
  */
 
 const SPEC_FIELDS = [
-  'maxSizeMB', 'recSizeMB', 'durations', 'durTol', 'width', 'height', 'fps', 'minVideoMbps', 'requireCBR',
+  'maxSizeMB', 'recSizeMB', 'durations', 'durTol', 'width', 'height', 'altRes', 'fps', 'minVideoMbps', 'requireCBR',
   'audioCodecs', 'minAudioKbps', 'bitDepths', 'sampleRate', 'channels', 'maxAudioStreams',
   'loudTarget', 'loudTol', 'tpMax', 'tpMin', 'maxSilence', 'maxEdgeBlack', 'slateMin', 'endCardMax', 'barsPct', 'interlacePct',
 ];
@@ -19,16 +19,38 @@ const HEADERS = ['id', 'publisher', 'status'].concat(SPEC_FIELDS, ['spec_source'
 const SPECS = 'Specs', HISTORY = 'History';
 
 const HULU = {
-  maxSizeMB: 1024, recSizeMB: 200, durations: '15,30,60', durTol: 0.5, width: 1920, height: 1080, fps: '23.976,25,29.97',
+  maxSizeMB: 1024, recSizeMB: 200, durations: '15,30,60', durTol: 0.5, width: 1920, height: 1080, altRes: '', fps: '23.976,25,29.97',
   minVideoMbps: 15, requireCBR: 1, audioCodecs: 'PCM,AAC', minAudioKbps: 192, bitDepths: '16,24', sampleRate: 48000, channels: 2,
   maxAudioStreams: 1, loudTarget: -24, loudTol: 2, tpMax: -6, tpMin: -9, maxSilence: 1.5, maxEdgeBlack: 0.5, slateMin: 1,
   endCardMax: 10, barsPct: 1, interlacePct: 25,
 };
 const INNOVID_URL = 'https://help.innovid.com/hc/en-us/articles/360010487857-Understanding-Innovid-Video-Specs';
 
+// Publisher-official specs pulled Dec 3, 2026. Detection thresholds keep the Innovid defaults (no publisher lists them).
+const DISNEY = Object.assign({}, HULU, {
+  maxSizeMB: 1946, recSizeMB: 250, durations: '15,30,45,60,75,90', altRes: '1280x720', fps: '23.976,24,25,29.97,30',
+  minVideoMbps: 10, requireCBR: 1, minAudioKbps: 192, sampleRate: 48000, loudTarget: -24, loudTol: 2, tpMax: -2, tpMin: '',
+});
+const OFFICIAL = [
+  ['Hulu (Disney official)', DISNEY, 'https://products.disneyadvertising.com/video-commercial/',
+    'Disney Video Commercial page (no date shown; pulled Dec 3, 2026). 1.9 GB max for VAST/CM360-served (250 MB if Hulu-served). 1280x720 accepted, 1080p preferred. Audio 192 kbps / 48 kHz per Disney decline reasons (Jul 10, 2025). No published loudness or true peak: -24 LKFS ±2 (CALM) and -2 dBTP assumed. Lengths from the Disney+ spec.'],
+  ['Disney+ (Disney official)', DISNEY, 'https://files.disneyadvertising.com/MediaKit/Disney-Plus/disneyplus_video.pdf',
+    'Disney+ Video Ad spec, last updated Mar 5, 2026. H.264 High profile or ProRes, CBR 10-40 Mbps, 250 MB Disney-hosted / 1.9 GB VAST. Keep top-right 220x135 px clear. Loudness and true peak not published: -24 LKFS ±2 and -2 dBTP assumed.'],
+  ['ESPN (WatchESPN / ESPN+)', Object.assign({}, HULU, {
+    maxSizeMB: 100, recSizeMB: 100, durations: '15,30', altRes: '1280x720', fps: '29.97', minVideoMbps: 6, requireCBR: 0,
+    audioCodecs: 'AAC', minAudioKbps: 192, sampleRate: 48000, loudTarget: -23, loudTol: 2, tpMax: -2, tpMin: '' }),
+    'https://www.espn.com/adspecs/US/espn/watch-espn-midroll.html',
+    'WatchESPN Mid-Roll, ESPN-served files (no date shown; pulled Dec 3, 2026): 1280x720 min, 29.97 fps, H.264 6 Mbps, 100 MB max, AAC 192 kbps 48 kHz, -23 dBFS (read as -23 LKFS). VAST 2.0, no VPAID; VAST media files MP4 under 50 MB.'],
+  ['Peacock / NBCU (mezzanine)', Object.assign({}, HULU, {
+    maxSizeMB: 10240, recSizeMB: 10240, durations: '6,15,30,45,60,90', altRes: '', fps: '23.976,25,29.97', minVideoMbps: 15, requireCBR: 0,
+    minAudioKbps: 192, sampleRate: 48000, loudTarget: -24, loudTol: 2, tpMax: -2, tpMin: '' }),
+    'https://together.nbcuni.com/nbcu-creative-guidelines/peacock',
+    'NBCU Peacock guidelines (no date shown; pulled Dec 3, 2026). Mezz 1920x1080 min, ProRes 422 HQ or H.264, over 15 Mbps, 10 GB max, PCM/AAC 192 kbps 48 kHz, -24 LKFS ±2, under -2 dB. VAST 2.0 tags need Mezz/High/Medium/Low renditions, one duration per tag, Ad-ID required. :90 by request.'],
+];
+
 // Publishers that commonly run video for ad campaigns. Blank specs = "Needs specs" until the team fills them in.
 const SEED_PUBLISHERS = [
-  'Peacock (NBCUniversal)', 'Disney+ / ESPN (Disney Advertising)', 'Paramount+ / Pluto TV (Paramount)', 'HBO Max / discovery+ (Warner Bros. Discovery)',
+  'Paramount+ / Pluto TV (Paramount)', 'HBO Max / discovery+ (Warner Bros. Discovery)',
   'Amazon Prime Video', 'Netflix', 'YouTube / YouTube TV', 'Roku (The Roku Channel)', 'Tubi (Fox)', 'Fox / Fox One', 'Samsung Ads (Samsung TV Plus)',
   'LG Ad Solutions (LG Channels)', 'VIZIO Ads (WatchFree+)', 'Philo', 'Sling TV', 'Fubo', 'DIRECTV', 'Xumo', 'Plex', 'Spectrum Reach',
   'Twitch', 'Univision / TelevisaUnivision (ViX)', 'A+E Networks', 'AMC Networks', 'Crackle',
@@ -42,19 +64,27 @@ function setup() {
     sh.appendRow(HEADERS);
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
+  } else {
+    // Add any spec column a newer version of this script introduced (e.g. altRes) to an existing sheet.
+    const have = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+    HEADERS.filter(h => have.indexOf(h) < 0).forEach(h => {
+      sh.getRange(1, sh.getLastColumn() + 1).setValue(h).setFontWeight('bold');
+    });
   }
+  const cols = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]; // write by the sheet's real column order
   const existing = readRows_().map(r => r.id);
   const now = new Date();
   const add = (pub, spec, status, source, notes) => {
     const id = slug_(pub);
     if (existing.indexOf(id) >= 0) return;
-    const row = HEADERS.map(h => h === 'id' ? id : h === 'publisher' ? pub : h === 'status' ? status
+    const row = cols.map(h => h === 'id' ? id : h === 'publisher' ? pub : h === 'status' ? status
       : h === 'spec_source' ? source || '' : h === 'notes' ? notes || '' : h === 'updated_by' ? 'Setup' : h === 'updated_at' ? now
       : (spec && spec[h] !== undefined ? spec[h] : ''));
     sh.appendRow(row);
     existing.push(id);
   };
   add('Hulu', HULU, 'Ready', INNOVID_URL, 'From Innovid video specs (based on Hulu guidelines).');
+  OFFICIAL.forEach(o => add(o[0], o[1], 'Ready', o[2], o[3]));
   add('Full-episode player / Roku (Innovid)', Object.assign({}, HULU, { loudTarget: -23, loudTol: 2, tpMax: -1, tpMin: '' }), 'Ready', INNOVID_URL,
     'Innovid FEP/Roku audio rules; video rules same as Hulu.');
   SEED_PUBLISHERS.forEach(p => add(p, null, 'Needs specs', '', ''));

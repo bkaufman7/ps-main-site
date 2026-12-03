@@ -9,22 +9,45 @@ const BASE = new URL('./', import.meta.url).href;
 
 /* ---------------- Spec profiles ---------------- */
 const HULU = {
-  id: 'hulu', name: 'Hulu (default)',
+  id: 'hulu', name: 'Hulu (Innovid spec, default)',
   maxSizeMB: 1024, recSizeMB: 200, durations: '15,30,60', durTol: 0.5,
-  width: 1920, height: 1080, fps: '23.976,25,29.97', minVideoMbps: 15, requireCBR: 1,
+  width: 1920, height: 1080, altRes: '', fps: '23.976,25,29.97', minVideoMbps: 15, requireCBR: 1,
   audioCodecs: 'PCM,AAC', minAudioKbps: 192, bitDepths: '16,24', sampleRate: 48000, channels: 2, maxAudioStreams: 1,
   loudTarget: -24, loudTol: 2, tpMax: -6, tpMin: -9, maxSilence: 1.5,
   maxEdgeBlack: 0.5, slateMin: 1.0, endCardMax: 10, barsPct: 1.0, interlacePct: 25,
 };
+// Publisher-official profiles (pulled Dec 3, 2026). Detection thresholds (silence, black, slate, end card, bars,
+// interlace) are not published by any of these publishers, so they keep the Innovid defaults above.
+const DISNEY = {
+  ...HULU, maxSizeMB: 1946, recSizeMB: 250, durations: '15,30,45,60,75,90',
+  altRes: '1280x720', fps: '23.976,24,25,29.97,30', minVideoMbps: 10, requireCBR: 1,
+  minAudioKbps: 192, sampleRate: 48000, loudTarget: -24, loudTol: 2, tpMax: -2, tpMin: '',
+};
 const BUILTIN = [
   { ...HULU, source: 'https://help.innovid.com/hc/en-us/articles/360010487857-Understanding-Innovid-Video-Specs', notes: 'Built-in copy of Innovid video specs (based on Hulu guidelines).' },
+  { ...DISNEY, id: 'hulu-disney', name: 'Hulu (Disney official)',
+    source: 'https://products.disneyadvertising.com/video-commercial/',
+    notes: 'Disney Video Commercial page (no date shown; pulled Dec 3, 2026). 1.9 GB max for VAST/CM360-served (250 MB if Hulu-served). 1280x720 accepted, 1080p preferred. Audio 192 kbps / 48 kHz per Disney decline reasons (Jul 10, 2025). Disney publishes no loudness or true-peak target: -24 LKFS ±2 (CALM) and -2 dBTP are assumed. Spot lengths not listed on the Hulu page; uses the Disney+ list.' },
+  { ...DISNEY, id: 'disney-plus', name: 'Disney+ (Disney official)',
+    source: 'https://files.disneyadvertising.com/MediaKit/Disney-Plus/disneyplus_video.pdf',
+    notes: 'Disney+ Video Ad spec, last updated Mar 5, 2026. :15 to :90, H.264 High profile or ProRes, CBR 10-40 Mbps, 250 MB Disney-hosted / 1.9 GB VAST. Keep the top-right 220x135 px clear (Ad badge and timer). Loudness and true peak not published: -24 LKFS ±2 and -2 dBTP assumed.' },
+  { ...HULU, id: 'espn', name: 'ESPN (WatchESPN / ESPN+)',
+    maxSizeMB: 100, recSizeMB: 100, durations: '15,30', altRes: '1280x720', fps: '29.97', minVideoMbps: 6, requireCBR: 0,
+    audioCodecs: 'AAC', minAudioKbps: 192, sampleRate: 48000, loudTarget: -23, loudTol: 2, tpMax: -2, tpMin: '',
+    source: 'https://www.espn.com/adspecs/US/espn/watch-espn-midroll.html',
+    notes: 'ESPN WatchESPN Mid-Roll spec for ESPN-served files (no date shown; pulled Dec 3, 2026): 1280x720 minimum, 16:9, 29.97 fps, MP4/MOV H.264 6 Mbps, 100 MB max, AAC 192 kbps 48 kHz, normalized to -23 dBFS (read here as -23 LKFS). VAST 2.0 only, no VPAID; VAST media files must be MP4 under 50 MB with at least one 2-30 Mbps file and one under 1.5 Mbps.' },
+  { ...HULU, id: 'peacock', name: 'Peacock / NBCU (mezzanine)',
+    maxSizeMB: 10240, recSizeMB: 10240, durations: '6,15,30,45,60,90', altRes: '', fps: '23.976,25,29.97', minVideoMbps: 15, requireCBR: 0,
+    minAudioKbps: 192, sampleRate: 48000, loudTarget: -24, loudTol: 2, tpMax: -2, tpMin: '',
+    source: 'https://together.nbcuni.com/nbcu-creative-guidelines/peacock',
+    notes: 'NBCU Peacock creative guidelines (no date shown; pulled Dec 3, 2026). Mezzanine: 1920x1080 minimum, ProRes 422 HQ or H.264, over 15 Mbps (15-30 recommended), 10 GB max, PCM or AAC 192 kbps 48 kHz, -24 LKFS ±2 (CALM), under -2 dB. VAST 2.0 tags need 4 renditions (Mezz, High, Medium, Low), one duration per tag, Ad-ID required. Keep the 320x80 box at X:128, Y:943 clear (countdown clock). :90 by request only.' },
   { ...HULU, id: 'fep-roku', name: 'Full-episode player / Roku', loudTarget: -23, loudTol: 2, tpMax: -1, tpMin: '', notes: 'Built-in copy of Innovid FEP/Roku audio rules.' },
 ];
 const SPEC_KEYS = Object.keys(HULU).filter(k => k !== 'id' && k !== 'name');
 const FIELDS = [
   ['maxSizeMB', 'Max file size (MB), fail above'], ['recSizeMB', 'Recommended size (MB), warn above'],
   ['durations', 'Allowed spot lengths (s, comma list)'], ['durTol', 'Duration tolerance (± s)'],
-  ['width', 'Width (px)'], ['height', 'Height (px)'], ['fps', 'Allowed frame rates (comma list)'],
+  ['width', 'Width (px)'], ['height', 'Height (px)'], ['altRes', 'Also accepted resolutions, warn (e.g. 1280x720)'], ['fps', 'Allowed frame rates (comma list)'],
   ['minVideoMbps', 'Min video bitrate (Mbps, ProRes exempt)'], ['requireCBR', 'Require constant bitrate (1 = yes, 0 = no)'],
   ['audioCodecs', 'Allowed audio codecs'], ['minAudioKbps', 'Min audio bitrate (kbps, PCM exempt)'],
   ['bitDepths', 'Allowed audio bit depths (PCM)'], ['sampleRate', 'Sample rate (Hz)'], ['channels', 'Audio channels'],
@@ -243,15 +266,19 @@ function evaluate(m, P) {
       isAVC ? (/^(main|high)/i.test(v.profile) ? 'pass' : 'warn') : isProRes ? (/proxy/i.test(v.profile) ? 'warn' : 'pass') : 'fail',
       isAVC && !/^(main|high)/i.test(v.profile) ? 'Re-encode with the H.264 High or Main profile.' : isProRes && /proxy/i.test(v.profile) ? 'ProRes Proxy is low quality; send ProRes 422 HQ or the H.264 master.' : (!isAVC && !isProRes ? 'Re-export as H.264 MP4 or ProRes MOV.' : ''));
     const resOk = v.width === +P.width && v.height === +P.height;
-    add('Video', 'Resolution', `${P.width} x ${P.height}`, `${v.width} x ${v.height}`, resOk ? 'pass' : 'fail',
-      resOk ? '' : `Re-export at ${P.width} x ${P.height} from the master. Do not upscale a smaller file.`);
+    const alt = list(P.altRes).map(x => x.toLowerCase().replace(/\s/g, '').split(/x|×/).map(Number));
+    const altOk = !resOk && alt.some(([w, h]) => w === v.width && h === v.height);
+    const altTxt = alt.length ? ` (${list(P.altRes).join(', ')} accepted)` : '';
+    add('Video', 'Resolution', `${P.width} x ${P.height}${altTxt}`, `${v.width} x ${v.height}`, resOk ? 'pass' : altOk ? 'warn' : 'fail',
+      resOk ? '' : altOk ? `Accepted, but ${P.width} x ${P.height} is preferred. Send the full-resolution master if you have it.`
+        : `Re-export at ${P.width} x ${P.height} from the master. Do not upscale a smaller file.`);
     const darOk = v.dar != null && Math.abs(v.dar - 16 / 9) < 0.01;
     add('Video', 'Display aspect ratio', '16:9', v.dar ? `${v.dar.toFixed(3)}:1` : 'Unknown', darOk ? 'pass' : 'fail',
       darOk ? '' : 'Display aspect must be 16:9 with square pixels.');
     const fpsList = numList(P.fps);
     const fpsOk = v.fps != null && fpsList.some(x => Math.abs(x - v.fps) < 0.01);
     add('Video', 'Frame rate', fpsList.join(', ') + ' fps', v.fps != null ? `${(+v.fps).toFixed(3)} fps` : 'Unknown', fpsOk ? 'pass' : 'fail',
-      fpsOk ? '' : 'Re-export at the native frame rate of the master (23.976, 25 or 29.97). Remove any pull-down.');
+      fpsOk ? '' : `Re-export at the native frame rate of the master (${fpsList.join(', ')}). Remove any pull-down.`);
     const metaVfr = /^v/i.test(v.fpsMode || '');
     const detVfr = deepOk && d.vfr && d.vfr.ratio > 0.01;
     const vfr = metaVfr || detVfr;
@@ -319,9 +346,9 @@ function evaluate(m, P) {
     add('Audio', 'Audio streams', `Max ${P.maxAudioStreams}`, String(m.audioStreams), m.audioStreams > +P.maxAudioStreams ? 'fail' : 'pass',
       m.audioStreams > +P.maxAudioStreams ? 'Remove extra audio tracks; deliver one stereo mix.' : '');
     const codecs = list(P.audioCodecs).map(x => x.toUpperCase());
-    const ac = (a.codec || '').toUpperCase(), isPCM = ac === 'PCM';
+    const ac0 = (a.codec || '').toUpperCase(), ac = /MPEG AUDIO|^MP3/.test(ac0) ? 'MP3' : ac0, isPCM = ac === 'PCM';
     add('Audio', 'Audio codec', list(P.audioCodecs).join(' (preferred) or '), a.codec || 'Unknown', codecs.includes(ac) ? 'pass' : 'warn',
-      codecs.includes(ac) ? '' : 'Deliver PCM or AAC audio.');
+      codecs.includes(ac) ? '' : `Deliver ${list(P.audioCodecs).join(' or ')} audio.`);
     const kbps = a.bitrate != null ? a.bitrate / 1000 : null;
     if (isPCM) add('Audio', 'Audio bitrate', `${P.minAudioKbps} kbps minimum`, kbps ? `${Math.round(kbps)} kbps (PCM)` : 'PCM', 'na');
     else add('Audio', 'Audio bitrate', `${P.minAudioKbps} kbps minimum`, kbps != null ? `${Math.round(kbps)} kbps` : 'Unknown',
