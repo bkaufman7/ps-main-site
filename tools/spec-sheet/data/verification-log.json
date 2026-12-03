@@ -1400,6 +1400,191 @@
     "Other limits": "4+ secondary Pins rec, all 1:1 or all 2:3; video 4 sec–15 min",
     "Source URL": "https://help.pinterest.com/en/business/article/pinterest-product-specs"
    }
+  },
+  "YouTube|Video (HD)": {
+   "date": "2026-12-03",
+   "set": {
+    "Max file size": "256GB or 12 hours, whichever is less",
+    "Duration": "15 min by default; up to 12 hours once verified",
+    "Other limits": "H.264 suggested to compress large files; files over 20GB need an up-to-date browser",
+    "Source URL": "https://support.google.com/youtube/answer/71673?hl=en"
+   }
+  },
+  "YouTube|Video Thumbnail": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "JPG, PNG",
+    "Max file size": "50MB (podcast thumbnails 10MB on mobile)",
+    "Other limits": "Min 640px wide; Shorts thumbnails 2160×3840 (9:16), min 640px tall",
+    "Source URL": "https://support.google.com/youtube/answer/72431?hl=en"
+   }
+  },
+  "YouTube|Skippable In-Stream Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "MPG (recommended), MP4, MOV, AVI, WMV, FLV, WebM, others",
+    "Duration": "No max (15 sec recommended)",
+    "Other limits": "Upload to YouTube as public or unlisted; files under 256GB; no audio-only files",
+    "Source URL": "https://support.google.com/google-ads/answer/17091270?hl=en"
+   }
+  },
+  "YouTube|Shorts Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Duration": "Under 60 sec recommended",
+    "Other limits": "Mobile-optimized; users can swipe away",
+    "Source URL": "https://support.google.com/google-ads/answer/2375464?hl=en"
+   }
+  },
+  "YouTube|Non-Skippable In-Stream Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Aspect ratio": "16:9, 9:16 or 1:1 (30 sec CTV: 16:9 only)",
+    "File types": "MPG (recommended), MP4, MOV, AVI, WMV, FLV, WebM, others",
+    "Duration": "7–15 sec standard; 16–30 sec on CTV",
+    "Other limits": "Min 1280×720 (HD); SD not recommended; companion banner 300×60 JPG/GIF/PNG up to 150KB",
+    "Source URL": "https://support.google.com/google-ads/answer/11462260?hl=en"
+   }
+  },
+  "YouTube|Bumper Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "MPG (recommended), MP4, MOV, AVI, WMV, FLV, WebM, others",
+    "Duration": "6 sec (5 sec min)",
+    "Source URL": "https://support.google.com/google-ads/answer/2375464?hl=en"
+   }
+  },
+  "YouTube|In-Feed Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "1920×1080, 1080×1920 or 1080×1080",
+    "Aspect ratio": "16:9, 9:16 or 1:1",
+    "File types": "MPG (recommended), MP4, MOV, AVI, WMV, FLV, WebM, others",
+    "Duration": "No max (15 sec recommended)",
+    "Other limits": "Headline 2 lines × 40 chars; description 2 lines × 35 chars",
+    "Source URL": "https://support.google.com/google-ads/answer/17091270?hl=en"
+   }
+  },
+  "YouTube|Masthead Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "MPG (recommended), MP4, MOV, AVI, WMV, FLV, WebM, others",
+    "Duration": "Any length",
+    "Other limits": "Reservation only (CPM or CPH); headline ≤40; description ≤60; CTA ≤15",
+    "Source URL": "https://support.google.com/google-ads/answer/17091270?hl=en"
+   }
+  },
+  "YouTube|Channel Cover": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 2048×1152; safe area 1235×338 at minimum size; 2560×1440 recommended for TV",
+    "Source URL": "https://support.google.com/youtube/answer/10456525?hl=en"
+   }
+  },
+  "TikTok|Profile Photo": {
+   "date": "2026-12-03",
+   "set": {
+    "Notes": "TikTok's help page gives no profile photo size. 200×200 is a common working size, not a TikTok requirement.",
+    "Source URL": "https://support.tiktok.com/en/getting-started/setting-up-your-profile"
+   }
+  },
+  "TikTok|In-Feed Video": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "360–4096px per side (1080×1920 typical)",
+    "Duration": "Up to 10 min via the API (creators can post 3, 5 or 10 min)",
+    "Other limits": "H.264 recommended (H.265, VP8, VP9 OK); 23–60 fps; images WebP/JPEG up to 1080p and 20MB",
+    "Source URL": "https://developers.tiktok.com/doc/content-posting-api-media-transfer-guide"
+   }
+  },
+  "TikTok|Standard Feed Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "At least 540×960 (9:16 recommended)",
+    "Duration": "Up to 10 min",
+    "Other limits": "Min 540×960 (9:16), 960×540 (16:9), 640×640 (1:1); 516kbps+; captions can't have links, @ or #; profile image 98×98 JPG/PNG under 50KB",
+    "Source URL": "https://ads.tiktok.com/resources/help/article/tiktok-auction-in-feed-ads"
+   }
+  },
+  "TikTok|TopView Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "At least 540×960",
+    "File types": "MP4, MOV, MPEG, 3GP",
+    "Duration": "5–60 sec (9–15 rec)",
+    "Other limits": "2,500kbps+; needs pre-approval; follow both open-screen and in-feed safe zones",
+    "Source URL": "https://ads.tiktok.com/resources/help/article/tiktok-reservation-topview?lang=en"
+   }
+  },
+  "TikTok|Spark Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "No restriction",
+    "Aspect ratio": "No restriction",
+    "File types": "Any (uses the organic post)",
+    "Duration": "Sparked videos up to 10 min",
+    "Other limits": "Uses an existing organic post; no limits on ratio, resolution, file type, bitrate or size",
+    "Source URL": "https://ads.tiktok.com/resources/help/article/spark-ads?country=207"
+   }
+  },
+  "TikTok|Standard Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "720×1280 (also 1200×628 or 640×640)",
+    "Other limits": "2–35 images; music required (2s+, MP3 up to 10MB); one caption, CTA and URL for all images",
+    "Notes": "TikTok's carousel playbook PDF has no publication date.",
+    "Source URL": "https://ads.tiktok.com/business/library/Image_Ads_Carousel_Ads_Playbook.pdf"
+   }
+  },
+  "TikTok|Pangle Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "1280×720, 720×1280 or 720×720",
+    "Aspect ratio": "16:9, 9:16 or 1:1",
+    "Notes": "TikTok now calls Pangle the TikTok Ad Network.",
+    "Source URL": "https://ads.tiktok.com/resources/help/article/specifications-for-pangle-ad-assets"
+   }
+  },
+  "TikTok|Pangle Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "1200×628, 640×640 or 720×1280",
+    "Other limits": "Interstitial, App Open, Native, Banner; banner-only sizes 600×500, 640×200, 640×100",
+    "Notes": "TikTok now calls Pangle the TikTok Ad Network.",
+    "Source URL": "https://ads.tiktok.com/resources/help/article/specifications-for-pangle-ad-assets"
+   }
+  },
+  "TikTok|Pangle Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "1200×628, 640×640 or 720×1280",
+    "Other limits": "Up to 50 images; Interstitial and Rewarded",
+    "Notes": "TikTok now calls Pangle the TikTok Ad Network.",
+    "Source URL": "https://ads.tiktok.com/resources/help/article/specifications-for-pangle-ad-assets"
+   }
+  },
+  "TikTok|Pangle Playable Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "1280×720 or 720×1280",
+    "Other limits": "Interstitial and Rewarded",
+    "Notes": "TikTok now calls Pangle the TikTok Ad Network.",
+    "Source URL": "https://ads.tiktok.com/resources/help/article/specifications-for-pangle-ad-assets"
+   }
+  },
+  "TikTok|Global App Bundle Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 720×1280 vertical, 1280×720 horizontal, 640×640 square; CapCut and Fizzo placements; description up to 100 Latin chars",
+    "Source URL": "https://ads.tiktok.com/resources/help/article/global-app-bundle-image-ad-specifications?lang=en"
+   }
+  },
+  "TikTok|Global App Bundle Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "516kbps+ recommended; CapCut and Fizzo placements; profile image 1:1 under 50KB",
+    "Source URL": "https://ads.tiktok.com/resources/help/article/global-app-bundle-video-ad-specifications?lang=en"
+   }
   }
  }
 }
