@@ -1585,6 +1585,251 @@
     "Other limits": "516kbps+ recommended; CapCut and Fizzo placements; profile image 1:1 under 50KB",
     "Source URL": "https://ads.tiktok.com/resources/help/article/global-app-bundle-video-ad-specifications?lang=en"
    }
+  },
+  "Twitch|First Impression Takeover": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "1920×1080 minimum",
+    "Other limits": "4,000–10,000kbps; 24–30fps; audio -9dB; 3P VAST 2.0/3.0 with 5 mandatory transcodes; no VPAID",
+    "Source URL": "https://advertising.amazon.com/resources/ad-specs/twitch/first-impression"
+   }
+  },
+  "Twitch|Headliner Desktop Left": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "No transparency or animation; keep core elements in the PSD template safe zone; center background set by hex color",
+    "Source URL": "https://advertising.amazon.com/resources/ad-specs/twitch/homepage-headliner"
+   }
+  },
+  "Twitch|Headliner Desktop Right": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "No transparency or animation; keep core elements in the PSD template safe zone; center background set by hex color",
+    "Source URL": "https://advertising.amazon.com/resources/ad-specs/twitch/homepage-headliner"
+   }
+  },
+  "Twitch|Headliner Mobile Feed": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Static; disclosure and auto \"Learn More\" CTA take 12% of height",
+    "Source URL": "https://advertising.amazon.com/resources/ad-specs/twitch/homepage-headliner"
+   }
+  },
+  "Twitch|Headliner Mobile Banner": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Static; shown at 2x in a 320×50 slot; 320×50 accepted, not recommended",
+    "Source URL": "https://advertising.amazon.com/resources/ad-specs/twitch/homepage-headliner"
+   }
+  },
+  "Twitch|Premium Video": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "4,000–20,000kbps; 24–30fps; audio -9dB; pre- and mid-roll, unskippable; 3P VAST 2.0/3.0, no VPAID or VAST 4",
+    "Source URL": "https://advertising.amazon.com/resources/ad-specs/twitch/premium-video"
+   }
+  },
+  "Twitch|Vertical Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 360×640 3P-served; 4Mbps min (2 for 3P), 8 rec; constant 23.976–29.97 fps; AAC 192kbps+ (128 for 3P), 44.1/48kHz, 2ch, -9dB",
+    "Source URL": "https://advertising.amazon.com/resources/ad-specs/twitch/twitch-vertical-video-ads"
+   }
+  },
+  "Twitch|Stream Display Skyscraper": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Copy 12pt min, disclaimers 9pt; claims max 20% of height; border needed if edge contrast under 3:1",
+    "Source URL": "https://advertising.amazon.com/resources/ad-specs/twitch/stream-display-ads"
+   }
+  },
+  "Twitch|Stream Display Lower Third": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Copy 12pt min, disclaimers 9pt; claims max 20% of height; border needed if edge contrast under 3:1",
+    "Source URL": "https://advertising.amazon.com/resources/ad-specs/twitch/stream-display-ads"
+   }
+  },
+  "Twitch|Stream Display Mobile Lower Third": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Copy 12pt min, disclaimers 9pt; claims max 20% of height; border needed if edge contrast under 3:1",
+    "Source URL": "https://advertising.amazon.com/resources/ad-specs/twitch/stream-display-ads"
+   }
+  },
+  "Twitch|Mid-Feed Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Static; disclosure and auto \"Learn More\" CTA take 12% of height; claims max 20%",
+    "Source URL": "https://advertising.amazon.com/resources/ad-specs/twitch/mid-feed-ads"
+   }
+  },
+  "Twitch|Super Leaderboard": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "No video; animation allowed; HTML5 initial load 100KB, polite load 2MB",
+    "Source URL": "https://advertising.amazon.com/resources/ad-specs/twitch/super-leaderboard"
+   }
+  },
+  "Twitch|Medium Rectangle": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "No video; animation allowed; HTML5 initial load 100KB",
+    "Source URL": "https://advertising.amazon.com/resources/ad-specs/twitch/medium-rectangle"
+   }
+  },
+  "Twitch|Profile Photo": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://help.twitch.tv/s/article/twitch-account-settings?language=en_US"
+   }
+  },
+  "Twitch|Profile Banner": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Images not 480px tall are scaled to 480px high",
+    "Source URL": "https://help.twitch.tv/s/article/twitch-account-settings?language=en_US"
+   }
+  },
+  "Twitch|Offline Banner": {
+   "date": "2026-12-03",
+   "set": {
+    "Notes": "Twitch's help pages give no offline banner size. 1920×1080 is a common working size, not a Twitch requirement.",
+    "Source URL": "https://help.twitch.tv/s/article/channel-page-setup?language=en_US"
+   }
+  },
+  "Twitch|Panel Image": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "320×300 (max)",
+    "Aspect ratio": "16:15",
+    "Max file size": "Under 2.9MB",
+    "Other limits": "Larger images are resized to 320 wide, 300 high",
+    "Source URL": "https://help.twitch.tv/s/article/channel-page-setup?language=en_US"
+   }
+  },
+  "Twitch|Video Thumbnail": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://help.twitch.tv/s/article/a-tour-of-your-channel-page"
+   }
+  },
+  "Twitch|Emotes": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "PNG (static); GIF (animated)",
+    "Other limits": "Square; one 112–4096px image (auto-resize) or 28, 56 and 112px; transparent background; animated manual uploads max 512KB each",
+    "Source URL": "https://help.twitch.tv/s/article/emote-guidelines"
+   }
+  },
+  "Spotify|Profile Image (Avatar)": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://support.spotify.com/us/artists/article/artist-image-guidelines/"
+   }
+  },
+  "Spotify|Header Image (Banner)": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://support.spotify.com/us/artists/article/artist-image-guidelines/"
+   }
+  },
+  "Spotify|Album Cover": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "640–10000px per side; lossless encoding; sRGB; no embedded color profiles",
+    "Source URL": "https://support.spotify.com/na-en/artists/article/cover-art-requirements/"
+   }
+  },
+  "Spotify|Podcast Cover": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://support.spotify.com/us/creators/article/importing-your-episodes-from-another-host/"
+   }
+  },
+  "Spotify|Playlist Cover": {
+   "date": "2026-12-03",
+   "set": {
+    "Notes": "Spotify's help page gives no playlist cover size. 600×600 is a common working size, not a Spotify requirement.",
+    "Source URL": "https://support.spotify.com/us/article/add-playlist-cover/"
+   }
+  },
+  "Spotify|Audio Ad + Companion": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "600×600 min (companion)",
+    "Other limits": "44.1kHz stereo; 192–320kbps; -16 LUFS ±1.5; advertiser name 25; ~65 words for 30 sec",
+    "Source URL": "https://ads.spotify.com/en-GB/ad-specs/audio-ad-specs/"
+   }
+  },
+  "Spotify|Audio Ad Canvas": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "MP4, MOV",
+    "Duration": "3–8 sec loop",
+    "Other limits": "Optional; replaces the companion on mobile during ad breaks",
+    "Source URL": "https://ads.spotify.com/en-GB/ad-specs/audio-ad-specs/"
+   }
+  },
+  "Spotify|In-stream Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "1280×720 or 720×1280 (HD)",
+    "Aspect ratio": "16:9 or 9:16",
+    "Other limits": "Desktop 16:9 only; sound required; RMS -14dBFS, peak -0.2dBFS; no black bars, interlacing or leaders; tagline 40",
+    "Source URL": "https://ads.spotify.com/en-GB/ad-specs/in-stream-video-ad-specs/"
+   }
+  },
+  "Spotify|In-feed Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "First shown in a 1:1 container; min 720×1280, 1280×720 or 960×960; RMS -14dBFS; tagline 40",
+    "Source URL": "https://ads.spotify.com/en-GB/ad-specs/in-feed-video-ad-specs/"
+   }
+  },
+  "Spotify|In-feed Display Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "Not specified",
+    "Notes": "Spotify's display specs page lists no asset sizes; specs are given in Ads Manager, Direct IO or Ad Exchange.",
+    "Source URL": "https://ads.spotify.com/en-GB/ad-specs/display-ad-specs/"
+   }
+  },
+  "Spotify|Sponsored Playlist Companion": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Companion and logo min 600×600, 200KB; advertiser name 25; tagline 30; Direct IO only",
+    "Source URL": "https://ads.spotify.com/en-GB/ad-specs/sponsored-playlist-ad-specs/"
+   }
+  },
+  "Spotify|Sponsored Playlist Video": {
+   "date": "2026-12-03",
+   "set": {
+    "Aspect ratio": "9:16 (playlist page); in-stream 9:16 or 16:9",
+    "Duration": "Up to 30 sec; in-stream 15–30 sec",
+    "Source URL": "https://ads.spotify.com/en-GB/ad-specs/sponsored-playlist-ad-specs/"
+   }
+  },
+  "Spotify|Homepage Takeover Display": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 800×418, max 1200×628; advertiser name 2–25; tagline 2–40; logo min 600×600",
+    "Source URL": "https://ads.spotify.com/en-GB/ad-specs/homepage-takeover-ad-specs/"
+   }
+  },
+  "Spotify|Homepage Takeover Video": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://ads.spotify.com/en-GB/ad-specs/homepage-takeover-ad-specs/"
+   }
+  },
+  "Spotify|Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "600×600 min",
+    "Other limits": "2–6 cards; advertiser name 25; taglines 40; per-card URL and optional price",
+    "Source URL": "https://ads.spotify.com/en-GB/ad-formats/carousel-ads/"
+   }
   }
  }
 }
