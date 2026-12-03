@@ -59,7 +59,7 @@ function socialRows() {
   const s = ui.social, q = s.q.toLowerCase();
   let out = rows.filter(r => (!s.platform || r[H.Platform] === s.platform) && (!s.scope || r[H.Scope] === s.scope)
     && (!s.type || r[H['Content type']] === s.type) && (!s.status || r[H.Status] === s.status)
-    && (!s.checked || r[H.Flags] || r[H['Verified (Dec 3, 2026)']])
+    && (!s.checked || r[H['Verified on platform page']])
     && (!q || r.join(' ').toLowerCase().includes(q)));
   if (s.sort) { const i = H[s.sort]; out = [...out].sort((a, b) => String(a[i]).localeCompare(String(b[i]), undefined, { numeric: true }) * s.dir); }
   return { H, out };
@@ -73,28 +73,25 @@ function renderSocial() {
     <select id="fscope" aria-label="Organic or advertising">${opts('Scope', s.scope, 'Organic and ads')}</select>
     <select id="ftype" aria-label="Content type">${opts('Content type', s.type, 'All content types')}</select>
     <select id="fstatus" aria-label="Official or recommended">${opts('Status', s.status, 'Official and recommended')}</select>
-    <label><input type="checkbox" id="fchecked" ${s.checked ? 'checked' : ''}> Only flagged or verified rows</label>
+    <label><input type="checkbox" id="fchecked" ${s.checked ? 'checked' : ''}> Only rows verified on the platform's page</label>
     <span class="count" id="count"></span>`;
   drawSocialTable();
 }
 function drawSocialTable() {
   const { H, out } = socialRows(), s = ui.social;
-  const cols = ['Platform', 'Spec', 'Scope', 'Dimensions', 'Aspect ratio', 'Max file size', 'Duration', 'Reviewed'];
+  const cols = ['Platform', 'Spec', 'Scope', 'Dimensions', 'Aspect ratio', 'Max file size', 'Duration', 'Last checked'];
   const arrow = c => s.sort === c ? (s.dir > 0 ? ' ▲' : ' ▼') : '';
-  const verdict = r => {
-    const v = r[H['Verified (Dec 3, 2026)']], f = r[H.Flags];
-    if (v) return `<span class="chip ${/^OK/.test(v) ? 'ok' : /error/i.test(v) ? 'bad' : 'warn'}" title="${esc(r[H['Official source says']])}">${esc(v)}</span>`;
-    return f ? `<span class="chip warn" title="${esc(f)}">Flagged</span>` : '';
-  };
+  const verdict = r => !r[H['Verified on platform page']] ? ''
+    : `<span class="chip ok" title="Checked against the platform's own spec page">✓ Verified</span>${r[H.Notes] ? ` <span class="chip warn" title="${esc(r[H.Notes])}">Note</span>` : ''}`;
   const body = out.map(r => {
-    const key = r[H.Platform] + '|' + r[H.Spec], open = s.open.has(key), d = daysSince(r[H.Reviewed]);
+    const key = r[H.Platform] + '|' + r[H.Spec], open = s.open.has(key), d = daysSince(r[H['Last checked']]);
     const main = `<tr class="row" data-key="${esc(key)}" aria-expanded="${open}">
       <td>${esc(r[H.Platform])}</td><td><b>${esc(r[H.Spec])}</b> <span class="chip ${r[H.Status] === 'Official' ? 'info' : ''}">${esc(r[H.Status])}</span></td>
       <td>${esc(r[H.Scope])}</td><td>${esc(r[H.Dimensions])}</td><td>${esc(r[H['Aspect ratio']])}</td><td>${esc(r[H['Max file size']])}</td><td>${esc(r[H.Duration])}</td>
-      <td>${esc(fmtDate(r[H.Reviewed]))}${d != null ? `<div class="age ${d > 180 ? 'old' : ''}">${d} days ago</div>` : ''}</td><td>${verdict(r)}</td></tr>`;
+      <td>${esc(fmtDate(r[H['Last checked']]))}${d != null ? `<div class="age ${d > 180 ? 'old' : ''}">${d} days ago</div>` : ''}</td><td>${verdict(r)}</td></tr>`;
     if (!open) return main;
-    const fields = ['Content type', 'Placement', 'File types', 'Other limits', 'Flags', 'Verified (Dec 3, 2026)', 'Official source says', 'Use this', 'Source URL']
-      .filter(f => r[H[f]]).map(f => `<dt>${esc(f === 'Flags' ? 'Flag (from crawl)' : f)}</dt><dd>${f === 'Source URL' ? link(r[H[f]]) : esc(r[H[f]])}</dd>`).join('');
+    const fields = ['Content type', 'Placement', 'File types', 'Other limits', 'Notes', 'Source URL']
+      .filter(f => r[H[f]]).map(f => `<dt>${esc(f === 'Source URL' ? 'Platform spec page' : f)}</dt><dd>${f === 'Source URL' ? link(r[H[f]]) : esc(r[H[f]])}</dd>`).join('');
     return main + `<tr class="more"><td colspan="9"><dl class="dl">${fields}</dl></td></tr>`;
   }).join('');
   $('#tablewrap').innerHTML = out.length ? `<table><thead><tr>${cols.map(c => `<th data-sort="${c}">${c}${arrow(c)}</th>`).join('')}<th>Check</th></tr></thead><tbody>${body}</tbody></table>`
