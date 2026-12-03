@@ -451,6 +451,507 @@
    "set": {
     "Source URL": "https://support.google.com/google-ads/answer/17091270?hl=en"
    }
+  },
+  "Instagram|Feed Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/image/instagram-feed"
+   }
+  },
+  "Instagram|Stories Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/image/instagram-story",
+    "Aspect ratio": "9:16",
+    "Duration": "n/a"
+   }
+  },
+  "Instagram|Explore Home Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/image/instagram-explore-home"
+   }
+  },
+  "Facebook|Feed Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/image"
+   }
+  },
+  "Facebook|In-Stream Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/image/facebook-instream-video"
+   }
+  },
+  "Facebook|Video Feeds Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/image/facebook-video-feeds",
+    "Other limits": "Min 600 wide; min height 600 (1:1) or 750 (4:5); 1:1 rec 1440×1440; 3% tolerance; primary 50–150; headline 27"
+   }
+  },
+  "Facebook|Marketplace Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/image/facebook-marketplace",
+    "Aspect ratio": "1:1"
+   }
+  },
+  "Facebook|Stories Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/image/facebook-story",
+    "Aspect ratio": "9:16"
+   }
+  },
+  "Facebook|Reels Overlay Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/image/facebook-facebook-reels-overlay"
+   }
+  },
+  "Facebook|Search Results Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/image/facebook-search"
+   }
+  },
+  "Facebook|Business Explore Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/image/facebook-biz-disco-feed"
+   }
+  },
+  "Facebook|Right Column Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/image/facebook-right-hand-column",
+    "Max file size": "Not specified",
+    "Other limits": "Min 254×133; headline 40; avoid text on the image"
+   }
+  },
+  "Messenger|Stories Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/image/messenger-story",
+    "Dimensions": "At least 1080×1080",
+    "Other limits": "Min 500px wide; 1% tolerance; primary 125; headline 40; keep ~14% top and ~20% bottom clear"
+   }
+  },
+  "Audience Network|Native, Banner and Interstitial Image Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/image/audience-network-native",
+    "Dimensions": "At least 398×208",
+    "Other limits": "Min 398×208; primary 125; headline 40; description 30"
+   }
+  },
+  "Audience Network|Rewarded Video Companion Image": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/image/audience-network-rewarded-video",
+    "Other limits": "Min 600 wide, 750 high; 3% tolerance; primary 50–150; headline 27"
+   }
+  },
+  "Instagram|Feed Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/video/instagram-feed"
+   }
+  },
+  "Instagram|Stories Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/video/instagram-story",
+    "Aspect ratio": "9:16"
+   }
+  },
+  "Instagram|Explore Home Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/video/instagram-explore-home"
+   }
+  },
+  "Facebook|Feed Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/video",
+    "Aspect ratio": "4:5"
+   }
+  },
+  "Facebook|In-Stream Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/video/facebook-instream-video",
+    "Dimensions": "At least 1080×1080",
+    "Aspect ratio": "16:9 or 1:1"
+   }
+  },
+  "Facebook|Marketplace Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/video/facebook-marketplace"
+   }
+  },
+  "Facebook|Stories Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/video/facebook-story",
+    "Aspect ratio": "9:16",
+    "Other limits": "Min 250px wide; 1% tolerance; primary 125; headline 40; keep ~14% top, 35% bottom, 6% sides clear"
+   }
+  },
+  "Facebook|Search Results Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/video/facebook-search"
+   }
+  },
+  "Facebook|Business Explore Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/video/facebook-biz-disco-feed"
+   }
+  },
+  "Facebook|Reels Overlay Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/video/facebook-facebook-reels-overlay",
+    "File types": "MP4, MOV"
+   }
+  },
+  "Facebook|Right Column Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/video/facebook-right-hand-column"
+   }
+  },
+  "Facebook|Groups Feed Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/video",
+    "Notes": "Meta's Ads Guide no longer lists a Groups Feed placement (checked 2026-12-03). Treat as retired."
+   }
+  },
+  "Messenger|Stories Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/video/messenger-story",
+    "Other limits": "Min 500px wide; 1% tolerance; primary 125; headline 40; keep ~14% top and bottom clear"
+   }
+  },
+  "Audience Network|Native, Banner and Interstitial Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/video/audience-network-native",
+    "Dimensions": "At least 1080×1080"
+   }
+  },
+  "Audience Network|Rewarded Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/video/audience-network-rewarded-video",
+    "Dimensions": "At least 1080×1080"
+   }
+  },
+  "Instagram|Feed Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/carousel/instagram-feed",
+    "Dimensions": "At least 1080×1080",
+    "Aspect ratio": "4:5 (image-only carousels); 1:1 when the carousel has video",
+    "Other limits": "2–10 cards; 1% tolerance; primary text 125; up to 30 hashtags; landing page URL required"
+   }
+  },
+  "Instagram|Stories Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/carousel/instagram-story",
+    "Dimensions": "At least 1080×1920"
+   }
+  },
+  "Instagram|Reels Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/carousel/instagram-reels",
+    "Dimensions": "At least 1080×1080",
+    "Aspect ratio": "9:16",
+    "File types": "JPG, PNG",
+    "Other limits": "2–10 cards; 1% tolerance"
+   }
+  },
+  "Facebook|Feed Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/carousel"
+   }
+  },
+  "Facebook|Video Feeds Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/carousel/facebook-video-feeds"
+   }
+  },
+  "Facebook|Marketplace Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/carousel/facebook-marketplace",
+    "Duration": "Video cards 1 sec–240 min"
+   }
+  },
+  "Facebook|Search Results Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/carousel/facebook-search"
+   }
+  },
+  "Facebook|Business Explore Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/carousel/facebook-biz-disco-feed"
+   }
+  },
+  "Facebook|Reels Overlay Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/carousel/facebook-facebook-reels-overlay"
+   }
+  },
+  "Facebook|Right Column Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/carousel/facebook-right-hand-column"
+   }
+  },
+  "Facebook|Groups Feed Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/carousel",
+    "Notes": "Meta's Ads Guide no longer lists a Groups Feed placement (checked 2026-12-03). Treat as retired."
+   }
+  },
+  "Messenger|Stories Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/carousel/messenger-story"
+   }
+  },
+  "Audience Network|Native, Banner and Interstitial Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/carousel/audience-network-native"
+   }
+  },
+  "Audience Network|Rewarded Video Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/carousel/audience-network-rewarded-video"
+   }
+  },
+  "Instagram|Feed Collection Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/collection/instagram-feed",
+    "Other limits": "Min 500×500; Instant Experience required; cover uses the first Instant Experience asset; primary 125; headline 40"
+   }
+  },
+  "Instagram|Stories Collection Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/collection/instagram-story",
+    "Other limits": "Min 500×500; Instant Experience required; cover uses the first Instant Experience asset; primary 125"
+   }
+  },
+  "Facebook|Feed Collection Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/collection",
+    "Other limits": "Instant Experience required; cover uses the first Instant Experience asset; primary 125; headline 40"
+   }
+  },
+  "Facebook|Video Feeds Collection Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/collection/facebook-video-feeds",
+    "Other limits": "Instant Experience required; cover uses the first Instant Experience asset; primary 125; headline 40"
+   }
+  },
+  "Facebook|Reels Collection Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/collection/facebook-facebook-reels",
+    "Dimensions": "At least 1080×1080",
+    "Other limits": "Instant Experience required; primary 72; headline 10; keep ~14% top, 35% bottom, 6% sides clear"
+   }
+  },
+  "Facebook|Marketplace Collection Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/collection/facebook-marketplace",
+    "File types": "JPG, PNG",
+    "Other limits": "Instant Experience required; headline 25"
+   }
+  },
+  "Facebook|Reels Carousel Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/carousel/facebook-facebook-reels",
+    "Dimensions": "At least 1080×1920"
+   }
+  },
+  "Instagram|Reels Collection Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://www.facebook.com/business/ads-guide/update/collection/instagram-reels",
+    "Dimensions": "At least 500×888",
+    "Other limits": "Instant Experience required"
+   }
+  },
+  "Instagram|Square Feed Post": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Kept at original resolution when 320–1080px wide and ratio is between 1.91:1 and 3:4; larger images are scaled to 1080 wide",
+    "Source URL": "https://www.facebook.com/help/1631821640426723/"
+   }
+  },
+  "Instagram|Vertical Feed Post": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Tallest supported ratio (3:4, 1080×1440); width kept between 320 and 1080px",
+    "Source URL": "https://www.facebook.com/help/1631821640426723/"
+   }
+  },
+  "Instagram|Landscape Feed Post": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Widest supported ratio (1.91:1, 1080×566); width kept between 320 and 1080px",
+    "Source URL": "https://www.facebook.com/help/1631821640426723/"
+   }
+  },
+  "Instagram|Story Post (image)": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "No size published by Meta",
+    "Notes": "Meta's help center publishes no size for this. The dimensions shown are a common working size, not a Meta requirement.",
+    "Source URL": "https://www.facebook.com/help/1660923094227526/"
+   }
+  },
+  "Instagram|Story Post (video)": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "No size, codec or file-size limit published by Meta",
+    "Notes": "Meta's help center publishes no size for this. The dimensions shown are a common working size, not a Meta requirement.",
+    "Source URL": "https://www.facebook.com/help/1660923094227526/"
+   }
+  },
+  "Instagram|Reels": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "Min 720px",
+    "Aspect ratio": "1.91:1 to 9:16",
+    "Other limits": "Min 30 FPS; min 720px resolution; cover photo 420×654 (1:1.55)",
+    "Source URL": "https://www.facebook.com/help/1038071743007909"
+   }
+  },
+  "Facebook|Profile Photo": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Cropped to a circle; displays 176×176 on computers, 196×196 on phones; PNG recommended for logos or text",
+    "Source URL": "https://www.facebook.com/help/125379114252045"
+   }
+  },
+  "Facebook|Cover Photo": {
+   "date": "2026-12-03",
+   "set": {
+    "Max file size": "Under 100KB (fastest loading)",
+    "Other limits": "Min 400×150; shown 16:9 on desktop and 2.4:1 on mobile; sRGB JPG loads fastest; PNG for logos or text; profile picture overlaps ~40px on mobile",
+    "Source URL": "https://www.facebook.com/help/125379114252045"
+   }
+  },
+  "Facebook|Group Cover Photo": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Recommended 1640×856 (1.91:1); keep key content out of the edges cropped on mobile",
+    "Source URL": "https://www.facebook.com/help/212144952271305"
+   }
+  },
+  "Facebook|Story Image": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "No size published by Meta",
+    "Notes": "Meta's help center publishes no size for this. The dimensions shown are a common working size, not a Meta requirement.",
+    "Source URL": "https://www.facebook.com/help/126560554619115"
+   }
+  },
+  "Facebook|Story Video": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "No size, codec or file-size limit published by Meta",
+    "Notes": "Meta's help center publishes no size for this. The dimensions shown are a common working size, not a Meta requirement.",
+    "Source URL": "https://www.facebook.com/help/126560554619115"
+   }
+  },
+  "Facebook|Square Post": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "No size published by Meta",
+    "Notes": "Meta's help center publishes no size for this. The dimensions shown are a common working size, not a Meta requirement.",
+    "Source URL": "https://www.facebook.com/help/174641285926169/"
+   }
+  },
+  "Facebook|Vertical Post": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "No size published by Meta",
+    "Notes": "Meta's help center publishes no size for this. The dimensions shown are a common working size, not a Meta requirement.",
+    "Source URL": "https://www.facebook.com/help/174641285926169/"
+   }
+  },
+  "Facebook|Reels": {
+   "date": "2026-12-03",
+   "set": {
+    "Aspect ratio": "Any",
+    "Duration": "Any length",
+    "Other limits": "Since Sept 2025 every Facebook video posts as a reel, any length and any aspect ratio; no size or codec published",
+    "Notes": "Meta's help center publishes no size for this. The dimensions shown are a common working size, not a Meta requirement.",
+    "Source URL": "https://www.facebook.com/help/2862139500770200/"
+   }
+  },
+  "Threads|Profile Photo": {
+   "date": "2026-12-03",
+   "set": {
+    "Notes": "Meta's Threads help center publishes no image or video size. The dimensions shown are a common working size, not a Meta requirement.",
+    "Source URL": "https://www.facebook.com/help/instagram/759628745637994"
+   }
+  },
+  "Threads|Post Images": {
+   "date": "2026-12-03",
+   "set": {
+    "Notes": "Meta's Threads help center publishes no image or video size. The dimensions shown are a common working size, not a Meta requirement.",
+    "Source URL": "https://www.facebook.com/help/instagram/1217144552251333/"
+   }
+  },
+  "Threads|Carousel Content (image)": {
+   "date": "2026-12-03",
+   "set": {
+    "Notes": "Meta's Threads help center publishes no image or video size. The dimensions shown are a common working size, not a Meta requirement.",
+    "Source URL": "https://www.facebook.com/help/instagram/1217144552251333/"
+   }
+  },
+  "Threads|Carousel Content (video)": {
+   "date": "2026-12-03",
+   "set": {
+    "Notes": "Meta's Threads help center publishes no image or video size. The dimensions shown are a common working size, not a Meta requirement.",
+    "Source URL": "https://www.facebook.com/help/instagram/1217144552251333/"
+   }
+  },
+  "Threads|Post Videos": {
+   "date": "2026-12-03",
+   "set": {
+    "Notes": "Meta's Threads help center publishes no image or video size. The dimensions shown are a common working size, not a Meta requirement.",
+    "Source URL": "https://www.facebook.com/help/instagram/1217144552251333/"
+   }
   }
  }
 }
