@@ -1,0 +1,11 @@
+{
+ "about": "Rows checked against the platform's own spec page. Keyed by 'Platform|Spec'. 'set' holds corrected values; empty set = matched.",
+ "checks": {
+  "Amazon Ads|Store Full-width Image with Text": {"date": "2026-12-03", "set": {"Notes": "3000×1500 minimum is for the text-over-image layout; the text-next-to-image layout minimum is 1500×1500."}},
+  "Amazon Ads|Store Large Image Tile": {"date": "2026-12-03", "set": {}},
+  "Amazon Ads|Store Medium Image Tile": {"date": "2026-12-03", "set": {}},
+  "Amazon Ads|Store Small Image Tile": {"date": "2026-12-03", "set": {}},
+  "Amazon Ads|Store Full-width Video Tile": {"date": "2026-12-03", "set": {}},
+  "Amazon Ads|Store Full-width Background Video": {"date": "2026-12-03", "set": {"Notes": "Max height 1500 px applies to the full-width tile; large tiles 640 px, medium tiles 320 px."}}
+ }
+}
