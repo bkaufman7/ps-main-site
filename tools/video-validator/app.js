@@ -1096,7 +1096,7 @@ $('#btnClear').addEventListener('click', resetAll);
 /* ---------------- Instructions ---------------- */
 const GUIDE = [
   { title: 'Check video files', when: 'You have spots to QA before trafficking them in CM360.',
-    steps: ['Tick one or more publishers in <b>Spec profiles</b> at the top, or click a preset under <b>Publishers</b> (Hulu is the default).', 'Drag video files or whole folders onto the drop area, or click it to choose files. <b>Choose a folder instead</b> picks a folder and every subfolder.', 'Files are checked one at a time. The first file downloads the analyzer (about 32 MB), then allow roughly 20 to 60 seconds per 30s spot.', 'Each file gets <b>Pass</b>, <b>Warnings</b> or <b>Fail</b>. Videos stay on your computer; nothing is uploaded.'],
+    steps: ['Tick one or more publishers in <b>Spec profiles</b> at the top, or click a preset under <b>Check against</b> (Hulu is the default). Pick a mix you use often and click <b>+ Save selection as preset</b> to reuse it.', 'Drag video files or whole folders onto the drop area, or click it to choose files. <b>Choose a folder instead</b> picks a folder and every subfolder.', 'Files are checked one at a time. The first file downloads the analyzer (about 32 MB), then allow roughly 20 to 60 seconds per 30s spot.', 'Each file gets <b>Pass</b>, <b>Warnings</b> or <b>Fail</b>. Videos stay on your computer; nothing is uploaded.'],
     go: { label: 'Choose files', act: 'pick' } },
   { title: 'Read the results', when: 'Files are checked and you need to know what to fix.',
     steps: ['The tiles count <b>Pass</b>, <b>Warnings</b> and <b>Fail</b>. Click a tile to show only those files; click it again to show all. With several publishers showing, a file passes only if it passes all of them.', 'Click a publisher button under <b>Publishers</b> to show or hide its results. Each file shows a badge per publisher, and its checks side by side with a column per publisher.', 'The colored chips under each file name are its problems at a glance.', 'Click a file to open it: a video preview, then every check with the spec, what was found, the result and <b>Fix for creative</b>.', 'Slate and end-card checks show frame grabs so you can judge by eye. <b>n/a</b> means the check doesn\'t apply (e.g. bitrate for ProRes); <b>Not measured</b> means it couldn\'t be measured.'],
@@ -1110,6 +1110,8 @@ const GUIDE = [
   { title: 'Send issues or a spreadsheet', when: 'You want plain text for a ticket or a spreadsheet of everything.',
     steps: ['Open a file and click <b>Copy issues for creative team</b> to copy its warnings and fails as text, ready to paste into Teams or an email.', 'Click <b>Export CSV</b> for one row per file per showing publisher, with every check, for Excel or Sheets.'],
     go: { label: 'Export CSV', act: 'csv', needs: true } },
+  { title: 'Look up a publisher\'s full specs', when: 'You need the complete spec sheet, tag rules or specs for a platform the checker doesn\'t cover.',
+    steps: ['Click <b>Master spec sheet</b> at the top. It opens on the <b>Streaming video (CTV)</b> tab: Hulu, Disney+, ESPN, Peacock and NBCU side by side, with tag rules.', 'Other tabs cover social and ad platforms, IAB standards, and Horizon\'s internal specs. Rows marked <b>Verified</b> were checked against the platform\'s own page.', 'Use <b>Download this view (CSV)</b> or <b>Download full tab (CSV)</b> to take a copy into Excel or Sheets.'] },
   { title: 'Start over', when: 'You\'re done with this batch and want a clean page.',
     steps: ['Click <b>Clear</b> at the top.', 'All files and results are removed and every panel closes. If files are still being checked, you\'ll be asked first.', 'Your selected publishers and any spec edits stay as they are.'] },
 ];
@@ -1122,7 +1124,7 @@ function guideHtml() {
   }).join('');
   return `<div class="brand" style="justify-content:space-between"><h2>Instructions</h2><button class="btn sm" data-gact="close" aria-label="Close instructions">✕ Close</button></div>
     <p class="muted" style="margin-top:6px">Pick what you want to do. Each card is a few short steps.</p><div class="guide">${cards}</div>
-    <p class="gfoot"><b>New here?</b> <button class="linkbtn" data-gact="demo">Load the demo</button> to see sample results first. <b>Privacy:</b> videos are analyzed in your browser and never uploaded. <b>Specs:</b> checks follow Innovid's video spec list; confirm edge cases against the publisher's current spec.</p>`;
+    <p class="gfoot"><b>New here?</b> <button class="linkbtn" data-gact="demo">Load the demo</button> to see sample results first. <b>Privacy:</b> videos are analyzed in your browser and never uploaded. <b>Specs:</b> each publisher's checks follow its own published spec (Innovid's list for Hulu; Disney, ESPN and NBCU spec pages for the others). Some publishers also accept 1280x720, which shows as a warning, not a fail. Confirm edge cases against the publisher's current spec.</p>`;
 }
 function openGuide() { $('#modalBody').innerHTML = guideHtml(); $('#modal').hidden = false; $('#modalBody').querySelector('[data-gact="close"]')?.focus(); }
 function closeGuide() { $('#modal').hidden = true; }
