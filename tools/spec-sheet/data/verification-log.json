@@ -1830,6 +1830,254 @@
     "Other limits": "2–6 cards; advertiser name 25; taglines 40; per-card URL and optional price",
     "Source URL": "https://ads.spotify.com/en-GB/ad-formats/carousel-ads/"
    }
+  },
+  "Bluesky|Profile Photo": {
+   "date": "2026-12-03",
+   "set": {
+    "Notes": "Bluesky's schema sets file type and size only; the dimensions shown are a common working size.",
+    "Source URL": "https://github.com/bluesky-social/atproto/blob/main/packages/api/lexicons/app/bsky/actor/profile.json"
+   }
+  },
+  "Bluesky|Header Photo": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Schema limit 1,000,000 bytes",
+    "Notes": "Bluesky's schema sets file type and size only; the dimensions shown are a common working size.",
+    "Source URL": "https://github.com/bluesky-social/atproto/blob/main/packages/api/lexicons/app/bsky/actor/profile.json"
+   }
+  },
+  "Bluesky|Post Image (Square)": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "Any image type",
+    "Other limits": "Up to 4 images per post; 2,000,000 bytes each",
+    "Notes": "Bluesky's schema sets file type and size only; the dimensions shown are a common working size.",
+    "Source URL": "https://github.com/bluesky-social/atproto/blob/main/packages/api/lexicons/app/bsky/embed/images.json"
+   }
+  },
+  "Bluesky|Post Image (Landscape)": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "Any image type",
+    "Other limits": "Up to 4 images per post; 2,000,000 bytes each",
+    "Notes": "Bluesky's schema sets file type and size only; the dimensions shown are a common working size.",
+    "Source URL": "https://github.com/bluesky-social/atproto/blob/main/packages/api/lexicons/app/bsky/embed/images.json"
+   }
+  },
+  "Bluesky|Link Preview Image": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "Any image type",
+    "Max file size": "1MB",
+    "Other limits": "Schema limit 1,000,000 bytes; no dimensions mandated",
+    "Notes": "Bluesky's schema sets file type and size only; the dimensions shown are a common working size.",
+    "Source URL": "https://github.com/bluesky-social/atproto/blob/main/packages/api/lexicons/app/bsky/embed/external.json"
+   }
+  },
+  "Discord|Profile Picture": {
+   "date": "2026-12-03",
+   "set": {
+    "Max file size": "Not specified",
+    "Other limits": "Animated GIF avatars need Nitro",
+    "Notes": "Discord's help page gives no size for this. The dimensions shown are a common working size, not a Discord requirement.",
+    "Source URL": "https://support.discord.com/hc/en-us/articles/4403147417623-Custom-Profiles"
+   }
+  },
+  "Discord|Profile Banner": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 680×240; Nitro only",
+    "Source URL": "https://support.discord.com/hc/en-us/articles/4403147417623-Custom-Profiles"
+   }
+  },
+  "Discord|Server Icon": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "No size published",
+    "Notes": "Discord's help page gives no size for this. The dimensions shown are a common working size, not a Discord requirement.",
+    "Source URL": "https://support.discord.com/hc/en-us/articles/30715364399511-Server-Profile"
+   }
+  },
+  "Discord|Server Banner": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Min 960×540 (16:9); 1920×1080 is auto-resized; keep top 48px simple; avoid logos or text",
+    "Source URL": "https://support.discord.com/hc/en-us/articles/360028716472-Server-Banners"
+   }
+  },
+  "Discord|Server Invite Background": {
+   "date": "2026-12-03",
+   "set": {
+    "Notes": "Discord's help page gives no size for this. The dimensions shown are a common working size, not a Discord requirement.",
+    "Source URL": "https://support.discord.com/hc/en-us/articles/360028716472-Server-Banners"
+   }
+  },
+  "Discord|Custom Emoji": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "50 custom emojis per server by default; name 2+ alphanumeric/underscore chars",
+    "Notes": "Discord's help page gives no size for this. The dimensions shown are a common working size, not a Discord requirement.",
+    "Source URL": "https://support.discord.com/hc/en-us/articles/360036479811-How-to-Add-Custom-Emojis-on-Discord"
+   }
+  },
+  "Discord|Custom Sticker": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Exactly 320×320; up to 60 fps; matching Unicode emoji optional",
+    "Source URL": "https://support.discord.com/hc/en-us/articles/4402687377815-Tips-for-Sticker-Creators-FAQ"
+   }
+  },
+  "Discord|Role Icon": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://support.discord.com/hc/en-us/articles/4409571023639-Custom-Role-Icons-FAQ"
+   }
+  },
+  "Discord|Embed Image": {
+   "date": "2026-12-03",
+   "set": {
+    "Notes": "Discord's help page gives no size for this. The dimensions shown are a common working size, not a Discord requirement.",
+    "Source URL": "https://support.discord.com/hc/en-us/articles/42500550752919-About-Discord-Link-Previews-and-the-Discordbot"
+   }
+  },
+  "Mastodon|Profile Avatar": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Downscaled to 400×400",
+    "Source URL": "https://docs.joinmastodon.org/user/profile/"
+   }
+  },
+  "Mastodon|Header (Profile Banner)": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Downscaled to 1500×500",
+    "Source URL": "https://docs.joinmastodon.org/user/profile/"
+   }
+  },
+  "Mastodon|Post Image": {
+   "date": "2026-12-03",
+   "set": {
+    "Aspect ratio": "Any",
+    "Other limits": "Downscaled to 8.3MP (3840×2160); limits can vary by server",
+    "Source URL": "https://docs.joinmastodon.org/user/posting/"
+   }
+  },
+  "Mastodon|Animated GIF Attachment": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Under 1MP (1280×720); converted to looping soundless MP4; one per post",
+    "Source URL": "https://docs.joinmastodon.org/user/posting/"
+   }
+  },
+  "Mastodon|Video Attachment": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Transcoded to H.264 MP4; max 1300kbps, 120fps",
+    "Source URL": "https://docs.joinmastodon.org/user/posting/"
+   }
+  },
+  "Mastodon|Audio Attachment": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://docs.joinmastodon.org/user/posting/"
+   }
+  },
+  "Quora|Image Ad (Landscape)": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://quoraadsupport.zendesk.com/hc/en-us/articles/360029041712-Overview-of-Image-Ads"
+   }
+  },
+  "Quora|Image Ad (Portrait)": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://quoraadsupport.zendesk.com/hc/en-us/articles/360029041712-Overview-of-Image-Ads"
+   }
+  },
+  "Quora|Ad Company Logo": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "Displayed as a circle; must be approved before image ads can run",
+    "Source URL": "https://quoraadsupport.zendesk.com/hc/en-us/articles/360029041712-Overview-of-Image-Ads"
+   }
+  },
+  "Quora|Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "1280×720 recommended (640×360 min, 1920×1080 max)",
+    "Other limits": "H.264; AAC audio; 30fps or less; headline 65; description 105; captions recommended",
+    "Source URL": "https://quoraadsupport.zendesk.com/hc/en-us/articles/9637255986701-Overview-of-Video-Ads"
+   }
+  },
+  "Google Business Profile|Profile Logo": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://support.google.com/business/answer/6103862?hl=en"
+   }
+  },
+  "Google Business Profile|Cover Photo": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://support.google.com/business/answer/6103862?hl=en"
+   }
+  },
+  "Google Business Profile|Business Video": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "720p or higher",
+    "Source URL": "https://support.google.com/business/answer/6103862?hl=en"
+   }
+  },
+  "Google Business Profile|Business Photo": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://support.google.com/business/answer/6123536?hl=en"
+   }
+  },
+  "Substack|Publication Logo": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "256×256 or larger; transparent background",
+    "Source URL": "https://support.substack.com/hc/en-us/articles/4408381685268-What-are-the-optimal-image-dimensions-for-my-Substack-publication"
+   }
+  },
+  "Substack|Publication Wordmark": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "1344×256 or larger (wide horizontal image)",
+    "Source URL": "https://support.substack.com/hc/en-us/articles/4408381685268-What-are-the-optimal-image-dimensions-for-my-Substack-publication"
+   }
+  },
+  "Substack|Email Banner": {
+   "date": "2026-12-03",
+   "set": {
+    "File types": "PNG, transparent background",
+    "Other limits": "1100×220 recommended",
+    "Source URL": "https://support.substack.com/hc/en-us/articles/4408381685268-What-are-the-optimal-image-dimensions-for-my-Substack-publication"
+   }
+  },
+  "Substack|Publication Cover Image": {
+   "date": "2026-12-03",
+   "set": {
+    "Other limits": "600×600 or larger",
+    "Notes": "Substack now calls this the Welcome image (Website editor → Welcome → Intro).",
+    "Source URL": "https://support.substack.com/hc/en-us/articles/4408381685268-What-are-the-optimal-image-dimensions-for-my-Substack-publication"
+   }
+  },
+  "Google Ads|Display Campaign (Banner)": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://support.google.com/google-ads/answer/1722096?hl=en",
+    "Other limits": "Inline rectangle; animated or static; uploaded display ad"
+   }
+  },
+  "Google Ads|Video Campaign - Outstream": {
+   "date": "2026-12-03",
+   "set": {
+    "Source URL": "https://support.google.com/google-ads/answer/17091270?hl=en",
+    "Aspect ratio": "16:9, 9:16 or 1:1",
+    "Notes": "Google's current help pages have no outstream-specific spec. The general video ad specs (16:9, 9:16 or 1:1; files under 256GB) apply."
+   }
   }
  }
 }
