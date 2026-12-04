@@ -38,6 +38,7 @@ const ui = {                // per-tab filter state
   social: { q: '', platform: '', scope: '', type: '', status: '', checked: false, sort: null, dir: 1, open: new Set() },
   streaming: { q: '', hide: new Set(store.get('hideCols') || []) },
   iab: { q: '', guide: '', cat: '' },
+  internal: { q: '', src: '' },
 };
 let lastView = { name: '', rows: [] }; // what "Download this view" exports
 
@@ -168,8 +169,37 @@ function iabEvents(e) {
   drawIab();
 }
 
+/* ---------------- Horizon internal ---------------- */
+function renderInternal() {
+  const { head, rows } = data.internal, H = Object.fromEntries(head.map((h, i) => [h, i])), s = ui.internal;
+  const opts = [...new Set(rows.map(r => r[H['Source file']]))].map(v => `<option ${v === s.src ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  $('#filters').innerHTML = `<input type="search" id="fq" placeholder="Search channels, sizes, formats..." value="${esc(s.q)}">
+    <select id="fsrc" aria-label="Source file"><option value="">All Horizon files</option>${opts}</select>
+    <span class="count" id="count"></span>`;
+  drawInternal();
+}
+function drawInternal() {
+  const { head, rows } = data.internal, H = Object.fromEntries(head.map((h, i) => [h, i])), s = ui.internal, q = s.q.toLowerCase();
+  const out = rows.filter(r => (!s.src || r[H['Source file']] === s.src) && (!q || r.join(' ').toLowerCase().includes(q)));
+  const cols = ['Channel / platform', 'Placement or format', 'Size or aspect ratio', 'File types', 'Max file size', 'Duration', 'Other limits'];
+  let g = '';
+  const body = out.map(r => {
+    const grp = r[H['Source file']];
+    const gr = grp !== g ? `<tr class="grp"><td colspan="${cols.length}">${esc(grp)} <span class="age">(file dated ${esc(r[H['File date']])})</span><div class="age">⚠ ${esc(r[H['Confirm before use']])}</div></td></tr>` : ''; g = grp;
+    return gr + `<tr>${cols.map(c => `<td>${c === 'Placement or format' ? '<b>' + esc(r[H[c]]) + '</b>' : esc(r[H[c]])}</td>`).join('')}</tr>`;
+  }).join('');
+  $('#tablewrap').innerHTML = out.length ? `<table><thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>` : '<div class="empty">Nothing matches.</div>';
+  $('#count').textContent = `${out.length} of ${rows.length} specs`;
+  lastView = { name: 'horizon-internal-specs_filtered.csv', rows: [head, ...out] };
+}
+function internalEvents(e) {
+  const s = ui.internal, t = e.target;
+  if (t.id === 'fq') s.q = t.value; else if (t.id === 'fsrc') s.src = t.value; else return;
+  drawInternal();
+}
+
 /* ---------------- Wiring ---------------- */
-const VIEWS = { social: [renderSocial, socialEvents], streaming: [renderStreaming, streamingEvents], iab: [renderIab, iabEvents] };
+const VIEWS = { social: [renderSocial, socialEvents], streaming: [renderStreaming, streamingEvents], iab: [renderIab, iabEvents], internal: [renderInternal, internalEvents] };
 function render() { renderTabs(); VIEWS[tab][0](); }
 $('#filters').addEventListener('input', e => VIEWS[tab][1](e));
 $('#tablewrap').addEventListener('click', e => {

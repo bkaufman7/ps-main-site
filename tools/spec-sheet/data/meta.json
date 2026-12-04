@@ -5,7 +5,7 @@
    "id": "social",
    "file": "social-and-ad-platforms.csv",
    "title": "Social & ad platforms",
-   "rows": 305,
+   "rows": 303,
    "about": "Creative specs for 25 social and ad platforms. Each row links to the platform's own spec page. \"Last checked\" is when the spec was last reviewed; rows marked Verified were checked against the platform's page, which wins wherever sources differ.",
    "source": ""
   },
@@ -24,6 +24,14 @@
    "rows": 45,
    "about": "IAB New Ad Portfolio display sizes (2017) and IAB Tech Lab Ad Format Guidelines for Digital Video and CTV v2.0 (final July 22, 2026).",
    "source": "https://iabtechlab.com/standards/ctv-ad-portfolio/"
+  },
+  {
+   "id": "internal",
+   "file": "horizon-internal-specs.csv",
+   "title": "Horizon internal",
+   "rows": 13,
+   "about": "Specs from Horizon's own files that aren't covered by a publisher page on the other tabs (The Trade Desk display, native, video and CTV; Roku; Innovid DCO). Each group shows its file date. These are not checked against the publisher, so confirm with the publisher before building, especially anything from older files.",
+   "source": ""
   }
  ]
 }

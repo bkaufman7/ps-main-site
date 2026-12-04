@@ -64,11 +64,8 @@
   "Snapchat|Sponsored Lens Branding Canvas": {
    "date": "2026-12-03",
    "set": {
-    "Dimensions": "Not specified",
-    "Aspect ratio": "n/a",
-    "File types": "Built in Lens Web Builder or Lens Studio",
-    "Other limits": "Visible logo or brand name required on Face and World Lenses; place it top left or top right under the UI; Snapchat adds a 2-second SPONSORED label",
-    "Notes": "Snapchat's ad formats page gives no canvas size for Lenses."
+    "Other limits": "Visible logo or brand name required on Face and World Lenses; place it top left or top right under the UI; a \"Sponsored\" slug shows for 2 sec",
+    "Source URL": "https://businesshelp.snapchat.com/s/article/lens-specs?language=en_US"
    }
   },
   "Etsy|Shop Logo": {
@@ -577,7 +574,8 @@
    "date": "2026-12-03",
    "set": {
     "Source URL": "https://www.facebook.com/business/ads-guide/update/video",
-    "Aspect ratio": "4:5"
+    "Aspect ratio": "4:5",
+    "Notes": "Horizon's Mayo social spec sheet (Feb 2026) lists 1:1 or 4:5 at 1440×1440. Meta's page now recommends 4:5 at 1440×1800; go with Meta's page."
    }
   },
   "Facebook|In-Stream Video Ad": {
@@ -625,13 +623,6 @@
    "date": "2026-12-03",
    "set": {
     "Source URL": "https://www.facebook.com/business/ads-guide/update/video/facebook-right-hand-column"
-   }
-  },
-  "Facebook|Groups Feed Video Ad": {
-   "date": "2026-12-03",
-   "set": {
-    "Source URL": "https://www.facebook.com/business/ads-guide/update/video",
-    "Notes": "Meta's Ads Guide no longer lists a Groups Feed placement (checked 2026-12-03). Treat as retired."
    }
   },
   "Messenger|Stories Video Ad": {
@@ -722,13 +713,6 @@
    "date": "2026-12-03",
    "set": {
     "Source URL": "https://www.facebook.com/business/ads-guide/update/carousel/facebook-right-hand-column"
-   }
-  },
-  "Facebook|Groups Feed Carousel Ad": {
-   "date": "2026-12-03",
-   "set": {
-    "Source URL": "https://www.facebook.com/business/ads-guide/update/carousel",
-    "Notes": "Meta's Ads Guide no longer lists a Groups Feed placement (checked 2026-12-03). Treat as retired."
    }
   },
   "Messenger|Stories Carousel Ad": {
@@ -879,17 +863,23 @@
   "Facebook|Story Image": {
    "date": "2026-12-03",
    "set": {
-    "Other limits": "No size published by Meta",
-    "Notes": "Meta's help center publishes no size for this. The dimensions shown are a common working size, not a Meta requirement.",
-    "Source URL": "https://www.facebook.com/help/126560554619115"
+    "File types": "JPEG, BMP, PNG, GIF, TIFF",
+    "Max file size": "10MB (keep PNG under 1MB)",
+    "Other limits": "Page Stories API photo limits",
+    "Notes": "From Meta's developer docs (limits for API uploads). In-app limits may differ; confirm with Meta before relying on them.",
+    "Source URL": "https://developers.facebook.com/docs/page-stories-api/"
    }
   },
   "Facebook|Story Video": {
    "date": "2026-12-03",
    "set": {
-    "Other limits": "No size, codec or file-size limit published by Meta",
-    "Notes": "Meta's help center publishes no size for this. The dimensions shown are a common working size, not a Meta requirement.",
-    "Source URL": "https://www.facebook.com/help/126560554619115"
+    "Dimensions": "1080×1920 recommended (min 540×960)",
+    "File types": "MP4 recommended",
+    "Max file size": "n/a",
+    "Duration": "3–90 sec",
+    "Other limits": "24–60 fps; Page Stories API video limits",
+    "Notes": "From Meta's developer docs (limits for API uploads). In-app limits may differ; confirm with Meta before relying on them.",
+    "Source URL": "https://developers.facebook.com/docs/page-stories-api/"
    }
   },
   "Facebook|Square Post": {
@@ -911,11 +901,9 @@
   "Facebook|Reels": {
    "date": "2026-12-03",
    "set": {
-    "Aspect ratio": "Any",
-    "Duration": "Any length",
-    "Other limits": "Since Sept 2025 every Facebook video posts as a reel, any length and any aspect ratio; no size or codec published",
-    "Notes": "Meta's help center publishes no size for this. The dimensions shown are a common working size, not a Meta requirement.",
-    "Source URL": "https://www.facebook.com/help/2862139500770200/"
+    "Other limits": "Recommended export: H.264 with AAC in MOV or MP4; under 4000px wide, divisible by 16; 30fps or less; 44.1kHz stereo; no edit lists. Since Sept 2025 every Facebook video posts as a reel, any length or ratio.",
+    "Notes": "Meta publishes export settings but no fixed size. 1080×1920 is a common working size.",
+    "Source URL": "https://www.facebook.com/help/1041366099316573"
    }
   },
   "Threads|Profile Photo": {
@@ -928,29 +916,51 @@
   "Threads|Post Images": {
    "date": "2026-12-03",
    "set": {
-    "Notes": "Meta's Threads help center publishes no image or video size. The dimensions shown are a common working size, not a Meta requirement.",
-    "Source URL": "https://www.facebook.com/help/instagram/1217144552251333/"
+    "Dimensions": "Min 320px wide; over 4096×4096 is scaled down",
+    "Aspect ratio": "Up to 10:1",
+    "File types": "JPEG, PNG",
+    "Max file size": "8MB",
+    "Other limits": "Text 500 chars; carousels up to 20 items",
+    "Notes": "From Meta's developer docs (limits for API uploads). In-app limits may differ; confirm with Meta before relying on them.",
+    "Source URL": "https://developers.facebook.com/docs/threads/posts"
    }
   },
   "Threads|Carousel Content (image)": {
    "date": "2026-12-03",
    "set": {
-    "Notes": "Meta's Threads help center publishes no image or video size. The dimensions shown are a common working size, not a Meta requirement.",
-    "Source URL": "https://www.facebook.com/help/instagram/1217144552251333/"
+    "Dimensions": "Min 320px wide; over 4096×4096 is scaled down",
+    "Aspect ratio": "Up to 10:1",
+    "File types": "JPEG, PNG",
+    "Max file size": "8MB",
+    "Other limits": "Text 500 chars; carousels up to 20 items",
+    "Notes": "From Meta's developer docs (limits for API uploads). In-app limits may differ; confirm with Meta before relying on them.",
+    "Source URL": "https://developers.facebook.com/docs/threads/posts"
    }
   },
   "Threads|Carousel Content (video)": {
    "date": "2026-12-03",
    "set": {
-    "Notes": "Meta's Threads help center publishes no image or video size. The dimensions shown are a common working size, not a Meta requirement.",
-    "Source URL": "https://www.facebook.com/help/instagram/1217144552251333/"
+    "Dimensions": "Max 1920px wide",
+    "Aspect ratio": "0.01:1 to 10:1 (9:16 recommended)",
+    "File types": "MOV, MP4",
+    "Max file size": "1GB",
+    "Duration": "Up to 5 min",
+    "Other limits": "H.264 or HEVC; 23–60 fps; AAC up to 48kHz; VBR up to 100Mbps; carousels up to 20 items",
+    "Notes": "From Meta's developer docs (limits for API uploads). In-app limits may differ; confirm with Meta before relying on them.",
+    "Source URL": "https://developers.facebook.com/docs/threads/posts"
    }
   },
   "Threads|Post Videos": {
    "date": "2026-12-03",
    "set": {
-    "Notes": "Meta's Threads help center publishes no image or video size. The dimensions shown are a common working size, not a Meta requirement.",
-    "Source URL": "https://www.facebook.com/help/instagram/1217144552251333/"
+    "Dimensions": "Max 1920px wide",
+    "Aspect ratio": "0.01:1 to 10:1 (9:16 recommended)",
+    "File types": "MOV, MP4",
+    "Max file size": "1GB",
+    "Duration": "Up to 5 min",
+    "Other limits": "H.264 or HEVC; 23–60 fps; AAC up to 48kHz; VBR up to 100Mbps; carousels up to 20 items",
+    "Notes": "From Meta's developer docs (limits for API uploads). In-app limits may differ; confirm with Meta before relying on them.",
+    "Source URL": "https://developers.facebook.com/docs/threads/posts"
    }
   },
   "X (Twitter)|Profile Photo": {
@@ -1750,8 +1760,10 @@
   "Spotify|Playlist Cover": {
    "date": "2026-12-03",
    "set": {
-    "Notes": "Spotify's help page gives no playlist cover size. 600×600 is a common working size, not a Spotify requirement.",
-    "Source URL": "https://support.spotify.com/us/article/add-playlist-cover/"
+    "File types": "JPEG",
+    "Max file size": "256KB (Base64 payload via Web API)",
+    "Notes": "From Spotify's Web API docs (limits for API uploads); the in-app limit isn't published. No size is published; 600×600 is a common working size. Confirm with Spotify.",
+    "Source URL": "https://developer.spotify.com/documentation/web-api/reference/upload-custom-playlist-cover"
    }
   },
   "Spotify|Audio Ad + Companion": {
@@ -2077,6 +2089,18 @@
     "Source URL": "https://support.google.com/google-ads/answer/17091270?hl=en",
     "Aspect ratio": "16:9, 9:16 or 1:1",
     "Notes": "Google's current help pages have no outstream-specific spec. The general video ad specs (16:9, 9:16 or 1:1; files under 256GB) apply."
+   }
+  },
+  "TikTok|Top Feed Video Ad": {
+   "date": "2026-12-03",
+   "set": {
+    "Dimensions": "At least 540×960 (9:16 recommended)",
+    "Aspect ratio": "9:16, 16:9 or 1:1",
+    "File types": "MP4, MOV, MPEG, 3GP",
+    "Duration": "5–60 sec (9–15 rec)",
+    "Other limits": "Min 540×960, 960×540 or 640×640; 2,500kbps+; sound required; Spark Ads (pull) have no restrictions",
+    "Notes": "TikTok's reservation in-feed spec page (including Reach & Frequency, where Top Feed is sold) covers this unit.",
+    "Source URL": "https://ads.tiktok.com/resources/help/article/tiktok-reservation-in-feed-ads-reach-frequency?lang=en"
    }
   }
  }
