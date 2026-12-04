@@ -118,20 +118,48 @@ function renderStreaming() {
     <span class="count" id="count"></span>`;
   drawStreaming();
 }
+/* Which publisher columns a watch-out is about, read from the names in its text.
+   Columns: 1 Hulu, 2 Disney+, 3 ESPN, 4 Peacock, 5 NBCU programmatic. "Disney" (Disney Advertising) covers Hulu and Disney+.
+   A watch-out that names no publisher (e.g. "everywhere") applies to all. */
+const WO_PREFIX = /^(Hulu|Disney\+|Disney|ESPN|Peacock|NBCU)(?![a-z])[^:.]{0,30}:/i;
+function woCols(t) {
+  const m = t.match(WO_PREFIX); if (m) t = m[1];
+  const c = new Set();
+  if (/hulu/i.test(t)) c.add(1);
+  if (/disney\+/i.test(t)) c.add(2);
+  if (/disney(?!\+)/i.test(t)) { c.add(1); c.add(2); }
+  if (/espn/i.test(t)) c.add(3);
+  if (/peacock/i.test(t)) c.add(4);
+  if (/nbcu/i.test(t)) { c.add(4); c.add(5); }
+  return c.size ? [...c] : [1, 2, 3, 4, 5];
+}
 function drawStreaming() {
   const { head, rows } = data.streaming, s = ui.streaming, q = s.q.toLowerCase();
   const keep = head.map((_, i) => !s.hide.has(i));
   const metaRows = new Set(['Source', 'Source last updated', 'Source URL']);
   const out = rows.filter(r => metaRows.has(r[0]) || !q || r.join(' ').toLowerCase().includes(q));
+  const W = head.length - 1;
+  /* Keep only the watch-out sentences about publishers that are showing. A sentence that names
+     no publisher follows the one before it; a cell that names none at all applies to everyone. */
+  const woText = r => {
+    if (metaRows.has(r[0])) return r[W];
+    let prev = null;
+    return r[W].split(/(?<=\.)\s+(?=[A-Z])/).filter(sn => {
+      const named = WO_PREFIX.test(sn) || /hulu|disney|espn|peacock|nbcu/i.test(sn);
+      const cols = named ? woCols(sn) : prev || woCols(sn);
+      prev = cols; return cols.some(c => keep[c]);
+    }).join(' ');
+  };
+  const view = r => r.map((v, i) => i === W ? woText(r) : v);
   const cell = (v, i, r) => {
     if (!keep[i]) return '';
-    const cls = i === head.length - 1 ? ' class="wo"' : '';
+    const cls = i === W ? ' class="wo"' : '';
     return `<td${cls}>${r[0] === 'Source URL' ? link(v) : esc(v)}</td>`;
   };
   $('#tablewrap').innerHTML = `<table class="cmp"><thead><tr>${head.map((h, i) => keep[i] ? `<th>${esc(h)}</th>` : '').join('')}</tr></thead>
-    <tbody>${out.map(r => `<tr class="${metaRows.has(r[0]) ? 'meta' : ''}">${r.map((v, i) => cell(v, i, r)).join('')}</tr>`).join('')}</tbody></table>`;
+    <tbody>${out.map(r => `<tr class="${metaRows.has(r[0]) ? 'meta' : ''}">${view(r).map((v, i) => cell(v, i, r)).join('')}</tr>`).join('')}</tbody></table>`;
   $('#count').textContent = `${out.length - [...metaRows].length} of ${rows.length - metaRows.size} spec rows`;
-  lastView = { name: 'streaming-video_filtered.csv', rows: [head.filter((_, i) => keep[i]), ...out.map(r => r.filter((_, i) => keep[i]))] };
+  lastView = { name: 'streaming-video_filtered.csv', rows: [head.filter((_, i) => keep[i]), ...out.map(r => view(r).filter((_, i) => keep[i]))] };
 }
 function streamingEvents(e) {
   const s = ui.streaming, t = e.target;
