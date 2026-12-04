@@ -32,7 +32,8 @@ function download(name, rows) {
 }
 
 /* ---------------- State ---------------- */
-let meta, tab = store.get('tab') || 'social';
+const hashTab = () => decodeURIComponent(location.hash.slice(1));
+let meta, tab = hashTab() || store.get('tab') || 'social';
 const data = {};            // id -> { head: [], rows: [[...]] }
 const ui = {                // per-tab filter state
   social: { q: '', platform: '', scope: '', type: '', status: '', checked: false, sort: null, dir: 1, open: new Set() },
@@ -52,7 +53,8 @@ function renderTabs() {
   $('#about').innerHTML = `<p>${esc(t.about)}</p>${t.source ? `<p class="small">Main source: ${link(t.source)}</p>` : ''}`;
   const a = $('#btnCsvTab'); a.href = 'data/' + t.file; a.setAttribute('download', t.file);
 }
-$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; store.set('tab', tab); render(); });
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; store.set('tab', tab); history.replaceState(null, '', '#' + tab); render(); });
+window.addEventListener('hashchange', () => { const h = hashTab(); if (h && h !== tab && meta && meta.tabs.some(t => t.id === h)) { tab = h; store.set('tab', tab); render(); } });
 
 /* ---------------- Social & ad platforms ---------------- */
 function socialRows() {
