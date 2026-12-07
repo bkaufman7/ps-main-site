@@ -62,7 +62,7 @@ function socialRows() {
   const s = ui.social, q = s.q.toLowerCase();
   let out = rows.filter(r => (!s.platform || r[H.Platform] === s.platform) && (!s.scope || r[H.Scope] === s.scope)
     && (!s.type || r[H['Content type']] === s.type) && (!s.status || r[H.Status] === s.status)
-    && (!s.checked || r[H['Verified on platform page']])
+    && (!s.checked || r[H['Verified on platform page']] === 'Yes')
     && (!q || r.join(' ').toLowerCase().includes(q)));
   if (s.sort) { const i = H[s.sort]; out = [...out].sort((a, b) => String(a[i]).localeCompare(String(b[i]), undefined, { numeric: true }) * s.dir); }
   return { H, out };
@@ -84,8 +84,13 @@ function drawSocialTable() {
   const { H, out } = socialRows(), s = ui.social;
   const cols = ['Platform', 'Spec', 'Scope', 'Dimensions', 'Aspect ratio', 'Max file size', 'Duration', 'Last checked'];
   const arrow = c => s.sort === c ? (s.dir > 0 ? ' ▲' : ' ▼') : '';
-  const verdict = r => !r[H['Verified on platform page']] ? ''
-    : `<span class="chip ok" title="Checked against the platform's own spec page">✓ Verified</span>${r[H.Notes] ? ` <span class="chip warn" title="${esc(r[H.Notes])}">Note</span>` : ''}`;
+  const note = r => r[H.Notes] ? ` <span class="chip warn" title="${esc(r[H.Notes])}">Note</span>` : '';
+  const verdict = r => {
+    const v = r[H['Verified on platform page']];
+    if (v === 'Yes') return `<span class="chip ok" title="Checked against the platform's own spec page">✓ Verified</span>${note(r)}`;
+    if (v === 'Needs confirmation') return `<span class="chip warn" title="${esc(r[H.Notes])}">⚠ Confirm</span>`;
+    return note(r).trim();
+  };
   const body = out.map(r => {
     const key = r[H.Platform] + '|' + r[H.Spec], open = s.open.has(key), d = daysSince(r[H['Last checked']]);
     const main = `<tr class="row" data-key="${esc(key)}" aria-expanded="${open}">
