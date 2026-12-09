@@ -563,9 +563,8 @@ function exportCsv() {
 }
 
 /* ---------------- Share report ---------------- */
-// Same approach as the Video Spec Validator: results packed into the link's #fragment (never sent to a server),
-// or embedded in a downloadable copy of report.html. Each tag carries its checks plus the chain and transcode tables.
-const LONG_LINK = 8000;
+// Results are embedded in a downloadable copy of report.html (one self-contained file, no link back to this site).
+// Each tag carries its checks plus the chain and transcode tables.
 function shareRows() {
   const issuesOnly = $('#shareIssuesOnly').checked;
   return items.map(it => ({ it, r: resultOf(it) })).filter(x => x.r && (!issuesOnly || x.r.overall !== 'pass'));
@@ -585,15 +584,6 @@ function buildReport(full) {
     }),
   };
 }
-function toB64url(bytes) {
-  let s = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-async function shareLink() {
-  const stream = new Blob([JSON.stringify(buildReport(false))]).stream().pipeThrough(new CompressionStream('deflate-raw'));
-  return new URL('report.html', BASE).href + '#r=1.' + toB64url(new Uint8Array(await new Response(stream).arrayBuffer()));
-}
 async function shareHtml() {
   const res = await fetch(new URL('report.html', BASE).href, { cache: 'no-store' });
   if (!res.ok) throw new Error('Could not load the report template (' + res.status + ').');
@@ -607,7 +597,7 @@ function updateShareSummary() {
   rows.forEach(x => n[x.r.overall]++);
   const total = items.filter(it => resultOf(it)).length;
   $('#shareSummary').textContent = rows.length ? `${rows.length} of ${total} checked tag${total === 1 ? '' : 's'}: ${n.pass} pass, ${n.warn} warnings, ${n.fail} fail${n.nc ? `, ${n.nc} couldn't check` : ''} · spec ${active.name}` : 'No tags to include yet.';
-  ['#btnShareLink', '#btnShareOpen', '#btnShareHtml'].forEach(s => { $(s).disabled = !rows.length; });
+  ['#btnShareOpen', '#btnShareHtml'].forEach(s => { $(s).disabled = !rows.length; });
 }
 function shareMsg(t, kind = '') { const el = $('#shareMsg'); el.textContent = t; el.className = 'small ' + kind; }
 function setShareOpen(on) {
@@ -618,19 +608,13 @@ $('#btnShare').addEventListener('click', () => setShareOpen(!$('#sharePanel').cl
 $('#btnCloseShare').addEventListener('click', () => setShareOpen(false));
 $('#shareIssuesOnly').addEventListener('change', updateShareSummary);
 $('#shareBy').addEventListener('change', e => { if (e.target.value.trim()) store.set('name', e.target.value.trim()); });
-$('#btnShareLink').addEventListener('click', async () => {
-  try {
-    const url = await shareLink();
-    if (!(await copyToClipboard(url))) { prompt('Copy this link:', url); return; }
-    const size = `${url.length.toLocaleString()} characters`;
-    if (url.length > LONG_LINK) shareMsg(`Link copied, but it's long (${size}). Some email apps cut long links; if it won't open, send the downloadable report instead.`, 'warn');
-    else shareMsg(`Link copied (${size}). Anyone with the link can open this report.`, 'ok');
-  } catch (e) { shareMsg('Could not make the link: ' + (e?.message || e), 'err'); }
-});
 $('#btnShareOpen').addEventListener('click', async () => {
   const w = window.open('', '_blank');
-  try { const url = await shareLink(); if (w) { w.opener = null; w.location.href = url; } else location.href = url; }
-  catch (e) { w?.close(); shareMsg('Could not open the preview: ' + (e?.message || e), 'err'); }
+  try {
+    const url = URL.createObjectURL(new Blob([await shareHtml()], { type: 'text/html' }));
+    if (w) { w.opener = null; w.location.href = url; } else location.href = url;
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e) { w?.close(); shareMsg('Could not open the preview: ' + (e?.message || e), 'err'); }
 });
 $('#btnShareHtml').addEventListener('click', async () => {
   try {
@@ -675,10 +659,10 @@ const GUIDE = [
   { title: 'When a tag can\'t be checked', when: 'A tag shows Couldn\'t check (browser request blocked).',
     steps: ['Some ad servers block requests from web pages (CORS). Players request tags server-side, so this doesn\'t mean the tag is broken.', 'Open the tag, click <b>Copy tag URL</b>, paste it into a new browser tab, then view the source (Ctrl+U).', 'Copy all of it, click <b>Paste VAST XML for this tag</b>, paste and check. Any wrappers in it are still followed.'] },
   { title: 'Share or export', when: 'A publisher, client or teammate needs the results.',
-    steps: ['<b>Share report</b>: add a note, then <b>Copy share link</b> (a read-only page) or <b>Download report (.html)</b> (one file with full URLs).', '<b>Copy issues</b> on a tag copies its problems as text.', '<b>Export CSV</b> gives one row per tag for Excel or Sheets.'],
+    steps: ['<b>Share report</b>: add a note, then <b>Download report (.html)</b>: one file with full URLs to attach to an email. <b>Preview</b> opens that same file in a new tab first.', '<b>Copy issues</b> on a tag copies its problems as text.', '<b>Export CSV</b> gives one row per tag for Excel or Sheets.'],
     go: { label: 'Open Share report', act: 'share', needs: true } },
   { title: 'Start over', when: 'You\'re done with this sheet.',
-    steps: ['Click <b>Clear</b> at the top. Every tag and result is removed and every panel closes; checks still running are stopped.'] },
+    steps: ['Click <b>Clear</b> or the <b>PS Platform Solutions</b> logo at the top. Every tag and result is removed and every panel closes; checks still running are stopped.'] },
 ];
 function openGuide() {
   const has = items.some(it => resultOf(it));
