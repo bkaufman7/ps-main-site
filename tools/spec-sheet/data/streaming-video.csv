@@ -27,7 +27,6 @@ Turnaround,Up to 5 business days from final assets,Up to 4 business days,Not sta
 Ad-ID,Not stated on page,Not stated,Not stated,Required on every video creative,Not stated,
 VAST version,VAST 2.0 only,VAST 2.0 and 3.0,VAST 2.0 (WatchESPN); ESPN.com pre-roll 2.0 and 3.0,VAST 2.0,VAST 2.0,Disney's Feb 2024 VAST deck also says 2.0 only. Send VAST 2.0 to Disney unless your rep approves 3.0.
 VPAID,Not accepted,"Not accepted (Disney-wide since Mar 1, 2024)",Not accepted for WatchESPN or ESPN+; ESPN.com desktop/mobile web only,Not mentioned,Not allowed; VPAID in a VAST response fails QC,
-VAST wrappers,Not accepted,Not stated,Not stated,Not stated,Not stated,
 Tags per duration,Not stated,Not stated,Not stated,One duration per tag; one tag across all devices,One duration per tag; max 10 creatives per rotation tag,
 Required media files (renditions),Not stated (Hulu transcodes),At least one asset in the tag must meet spec; no JavaScript in tags,At least 1 file under 1500 kbps; for pre- and mid-roll add one low (under 1500 kbps) and one high (2000–30000 kbps) MP4,"4 required: Mezz (1920x1080, 15–30 Mbps), High (1920x1080, 3.25–5 Mbps), Medium (960x540 or 640x480, 1–1.5 Mbps), Low (640x360 or 416x234, 340–460 kbps)",Same 4 renditions (High may be 1280x720),Disney's VAST deck: turn off every media file that is not in spec.
 Secure tags,Not stated on page (programmatic: secure tags required),Not stated,Not stated,HTTPS only,HTTPS only,
