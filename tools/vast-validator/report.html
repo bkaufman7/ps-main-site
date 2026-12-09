@@ -97,11 +97,36 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
   .thumb { width: 80px; }
   .detail { overflow-x: auto; }
 }
+.phead, .psum, .pdisc { display: none; }
 @media print {
-  .bar, .tiles, .dactions, .noprint { display: none !important; }
-  .detail { display: block !important; }
-  .card { break-inside: auto; }
-  html, body { background: #fff; }
+  @page { margin: 12mm; }
+  :root {
+    color-scheme: light;
+    --page: #fff; --surface: #fff; --surface-2: #f3f2ee; --ink: #0b0b0b; --ink-2: #52514e; --muted: #6f6e69;
+    --grid: #e1e0d9; --ring: rgba(11,11,11,0.14); --ring-strong: rgba(11,11,11,0.2);
+    --good-ink: #006300; --good-wash: rgba(12,163,12,0.10); --warn-ink: #8a5a00; --warn-wash: rgba(250,178,25,0.16);
+    --bad-ink: #a32020; --bad-wash: rgba(208,59,59,0.10); --accent: #2a78d6; --accent-wash: rgba(42,120,214,0.10);
+  }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { background: #fff; font-size: 12.5px; }
+  .bar, .dactions, .noprint, .empty, footer { display: none !important; }
+  .topin, main { max-width: none; padding-left: 0; padding-right: 0; }
+  .tile { cursor: default; } .tile.sel { outline: none; }
+  .psum, .pdisc { display: block; }
+  .psum { margin-top: 18px; }
+  .pdisc { margin-top: 14px; color: var(--muted); font-size: 11px; }
+  /* Every creative starts on a fresh page, so a client can be sent just its pages. */
+  .list { display: block; }
+  .card { break-before: page; border: 0; border-radius: 0; overflow: visible; background: #fff; }
+  .phead { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 0 0 8px 14px; margin-bottom: 4px; border-bottom: 1px solid var(--ring); font-size: 11px; color: var(--ink-2); }
+  .phead .logo { font-size: 12px; color: var(--ink); }
+  .phead .pnote { flex-basis: 100%; white-space: pre-wrap; color: var(--ink-2); }
+  .head { cursor: default; break-inside: avoid; }
+  .detail { display: block !important; border-top: 0; }
+  .preview { max-width: 240px; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  .tablewrap { overflow: visible; }
 }
 </style>
 </head>
@@ -149,7 +174,7 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
   }
 
   // Report data (v1): { v, at, spec, src, by, note, files: [{ n, f?, x, o, d?, e?, th?, c: [[group, label, expected, found, status, fix, imgs?]] }] }
-  let R, filter = 'all';
+  let R, FOOT = '', filter = 'all';
   const open = new Set();
 
   function render() {
@@ -162,6 +187,8 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
     const anyThumb = files.some(f => safeImg(f.th));
     const shown = files.map((f, i) => ({ f, i })).filter(({ f }) => filter === 'all' || f.o === filter);
 
+    const kind = /VAST/.test(document.title) ? 'VAST tag QA report' : 'Video QA report';
+    const phead = p => `<div class="phead"><span class="logo"><i>PS</i> HMI Platform Solutions</span><span>${kind}</span><span>Spec: <b>${esc(p || R.spec)}</b></span>${dateStr ? `<span>Checked: ${esc(dateStr)}</span>` : ''}${R.by ? `<span>Prepared by: ${esc(R.by)}</span>` : ''}${R.note ? `<span class="pnote">Note: ${esc(R.note)}</span>` : ''}</div>`;
     const cards = shown.map(({ f, i }) => {
       const checks = f.c || [];
       const issues = checks.filter(c => c[4] === 'fail' || c[4] === 'warn');
@@ -181,6 +208,7 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
           ${issues.length ? `<div class="dactions"><button class="btn" data-copy="${i}">Copy issues as text</button></div>` : ''}`;
       }
       return `<div class="card ${esc(f.o)} ${open.has(i) ? 'open' : ''}">
+        ${phead(f.p)}
         <div class="head" data-toggle="${i}" role="button" tabindex="0" aria-expanded="${open.has(i)}">
           ${anyThumb ? (th ? `<img class="thumb" src="${th}" alt="">` : '<div class="thumb"></div>') : ''}
           <div><div class="fname">${esc(f.n)}${f.d ? ' <span class="chip">Demo</span>' : ''}</div>
@@ -195,7 +223,7 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
 
     $('#app').innerHTML = `
       <section class="intro">
-        <h1>Video QA report</h1>
+        <h1>VAST tag QA report</h1>
         <div class="meta">
           <span>Spec: <b>${esc(R.spec)}</b>${src}</span>
           ${dateStr ? `<span>Checked: <b>${esc(dateStr)}</b></span>` : ''}
@@ -208,6 +236,13 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
         .map(([k, l]) => `<button class="tile ${k} ${filter === k ? 'sel' : ''}" data-f="${k}"><div class="n">${counts[k]}</div><div class="l">${l}</div></button>`).join('')}</div>
       <div class="bar"><button class="btn" id="btnExpand">Expand all</button><button class="btn" id="btnCollapse">Collapse all</button>
         <span class="small muted">Click a tag to see each request in the wrapper chain, every transcode, and every check with what to fix.</span></div>
+      <section class="psum">
+        <h4 style="margin:0 0 6px">${filter === 'all' ? 'In this report' : `Printed: ${esc(OVERALL[filter] || filter)} only (${shown.length} of ${files.length})`}</h4>
+        <table><thead><tr><th>#</th><th>${kind.startsWith('VAST') ? 'Tag' : 'File'}</th><th>Result</th><th>Issues</th></tr></thead><tbody>
+        ${shown.map(({ f }, k) => { const iss = (f.c || []).filter(c => c[4] === 'fail' || c[4] === 'warn'); return `<tr><td>${k + 1}</td><td style="overflow-wrap:anywhere;min-width:170px">${esc(f.n)}</td><td class="st ${esc(f.o)}">${esc(OVERALL[f.o] || f.o)}</td><td>${iss.length ? esc(iss.map(c => c[1]).join(', ')) : '—'}</td></tr>`; }).join('')}
+        </tbody></table>
+        <p class="pdisc">${FOOT}</p>
+      </section>
       <div class="list ${anyThumb ? '' : 'nothumb'}">${cards || '<div class="empty">No files match this filter.</div>'}</div>`;
   }
 
@@ -236,7 +271,10 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
     if (e.target.id === 'btnCollapse') { open.clear(); render(); }
   });
   document.addEventListener('keydown', e => { const h = e.target.closest?.('[data-toggle]'); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); h.click(); } });
-  $('#btnPrint').addEventListener('click', () => { R.files.forEach((_, i) => open.add(i)); render(); setTimeout(() => window.print(), 50); });
+  let beforePrint = null;
+  window.addEventListener('beforeprint', () => { if (!R || beforePrint) return; beforePrint = new Set(open); R.files.forEach((_, i) => open.add(i)); render(); });
+  window.addEventListener('afterprint', () => { if (!beforePrint) return; open.clear(); beforePrint.forEach(i => open.add(i)); beforePrint = null; render(); });
+  $('#btnPrint').addEventListener('click', () => window.print());
 
   load().then(data => {
     if (!data) return;
@@ -246,7 +284,8 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
     else R.files.forEach((f, i) => { if (f.o === 'fail' && R.files.length <= 3) open.add(i); });
     $('#btnPrint').hidden = false;
     $('#foot').hidden = false;
-    $('#foot').innerHTML = `Results from automated checks in HMI Platform Solutions' VAST Tag Validator, taken when the report was made. Ad servers can serve different ads over time (rotation, flight dates, targeting), so re-check tags that matter before launch.`;
+    FOOT = `Results from automated checks in HMI Platform Solutions' VAST Tag Validator, taken when the report was made. Ad servers can serve different ads over time (rotation, flight dates, targeting), so re-check tags that matter before launch.`;
+    $('#foot').innerHTML = FOOT;
     render();
   });
 })();
