@@ -35,6 +35,7 @@ header.top { position: sticky; top: 0; z-index: 20; background: var(--page); bor
 .topin, main { max-width: 1400px; margin: 0 auto; padding: 10px 20px; }
 .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .logo { text-decoration: none; color: inherit; font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+button.logo { background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; }
 .logo i { padding: 0 5px; height: 22px; border-radius: 6px; background: var(--accent); display: inline-grid; place-items: center; color: #fff; font-style: normal; font-size: 12px; }
 .spacer { flex: 1; }
 .btn { border: 1px solid var(--ring-strong); background: var(--surface); padding: 6px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; text-decoration: none; color: var(--ink); display: inline-block; }
@@ -90,7 +91,7 @@ footer { max-width: 1400px; margin: 18px auto 40px; padding: 0 20px; color: var(
 <body>
 <header class="top">
   <div class="topin brand">
-    <a class="logo" href="/"><i>PS</i> Platform Solutions</a>
+    <button type="button" class="logo" id="logoHome" title="Back to the start: first tab, filters cleared"><i>PS</i> Platform Solutions</button>
     <span class="muted">/ Master spec sheet</span>
     <span class="spacer"></span>
     <button class="btn" id="btnCsvView" title="Download the rows currently shown on this tab">Download this view (CSV)</button>
@@ -116,6 +117,6 @@ footer { max-width: 1400px; margin: 18px auto 40px; padding: 0 20px; color: var(
   Specs change without notice. Before trafficking, confirm anything borderline against the publisher's own spec page (linked on each row).
 </footer>
 
-<script type="module" src="app.js?v=7"></script>
+<script type="module" src="app.js?v=8"></script>
 </body>
 </html>

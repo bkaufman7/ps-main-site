@@ -54,6 +54,12 @@ function renderTabs() {
   const a = $('#btnCsvTab'); a.href = 'data/' + t.file; a.setAttribute('download', t.file);
 }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; store.set('tab', tab); history.replaceState(null, '', '#' + tab); render(); });
+$('#logoHome').addEventListener('click', () => {
+  Object.assign(ui.social, { q: '', platform: '', scope: '', type: '', status: '', checked: false, sort: null, dir: 1, open: new Set() });
+  ui.streaming.q = ''; Object.assign(ui.iab, { q: '', guide: '', cat: '' }); Object.assign(ui.internal, { q: '', src: '' });
+  if (meta && meta.tabs.length) { tab = meta.tabs[0].id; store.set('tab', tab); history.replaceState(null, '', location.pathname + location.search + '#' + tab); render(); }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
 window.addEventListener('hashchange', () => { const h = hashTab(); if (h && h !== tab && meta && meta.tabs.some(t => t.id === h)) { tab = h; store.set('tab', tab); render(); } });
 
 /* ---------------- Social & ad platforms ---------------- */

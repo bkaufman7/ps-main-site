@@ -40,6 +40,7 @@ header.top { position: sticky; top: 0; z-index: 20; background: var(--page); bor
 .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 header.top .brand { gap: 8px; }
 .logo { text-decoration: none; color: inherit; font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+button.logo { background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; }
 .logo i { padding: 0 5px; height: 22px; border-radius: 6px; background: var(--accent); display: inline-grid; place-items: center; color: #fff; font-style: normal; font-size: 12px; }
 .spacer { flex: 1; }
 .btn { border: 1px solid var(--ring-strong); background: var(--surface); padding: 6px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
@@ -129,7 +130,7 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
 <body>
 <header class="top">
   <div class="topin brand">
-    <a class="logo" href="/"><i>PS</i> Platform Solutions</a>
+    <button type="button" class="logo" id="logoHome" title="Start over: clears everything, same as Clear"><i>PS</i> Platform Solutions</button>
     <span class="muted">/ VAST Tag Validator</span>
     <span class="spacer"></span>
     <label class="inline small">Spec profile
@@ -191,6 +192,6 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
 
 <div id="modal" class="modal" hidden><div class="modal-card" id="modalBody" role="dialog" aria-modal="true"></div></div>
 
-<script type="module" src="app.js?v=1"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

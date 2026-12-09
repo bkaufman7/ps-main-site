@@ -53,6 +53,7 @@ header.top { position: sticky; top: 0; z-index: 20; background: var(--page); bor
 .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .logo { background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
 .logo i { padding: 0 5px; height: 22px; border-radius: 6px; background: var(--accent); display: inline-grid; place-items: center; color: #fff; font-style: normal; font-size: 12px; }
+.toolname { font-size: 14px; margin-left: -4px; }
 #ctx { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; flex: 1; min-width: 0; }
 .ctx-name { font-weight: 600; margin-left: 6px; }
 .hdr-actions { display: flex; gap: 6px; margin-left: auto; align-items: center; }
@@ -315,7 +316,7 @@ tr.vrow > td { padding: 0 0 12px 18px; background: var(--surface-2); }
 <body>
 <header class="top"><div class="topin">
   <div class="brand">
-    <button class="logo" data-do="home" title="Back to the start page"><i>GTM</i>Container Audit</button>
+    <button class="logo" data-do="home" title="Start over: back to the start page"><i>PS</i>Platform Solutions</button><span class="muted toolname">/ GTM Container Audit</span>
     <div id="ctx"></div>
     <div class="hdr-actions">
       <button class="btn small primary" data-do="guide" title="Step-by-step instructions">? Instructions</button>

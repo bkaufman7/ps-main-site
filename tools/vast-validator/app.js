@@ -745,6 +745,7 @@ function resetAll(silent = false) {
   if (!silent) { window.scrollTo({ top: 0, behavior: 'smooth' }); $('#drop').focus({ preventScroll: true }); }
 }
 $('#btnClear').addEventListener('click', () => resetAll());
+$('#logoHome').addEventListener('click', () => resetAll());
 
 /* ---------------- Profile ---------------- */
 function renderProfiles() {

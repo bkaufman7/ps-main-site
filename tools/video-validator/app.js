@@ -1092,6 +1092,7 @@ function resetAll() {
   $('#drop').focus({ preventScroll: true });
 }
 $('#btnClear').addEventListener('click', resetAll);
+$('#logoHome').addEventListener('click', () => resetAll());
 
 /* ---------------- Instructions ---------------- */
 const GUIDE = [
