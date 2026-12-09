@@ -275,6 +275,7 @@ details.outscope summary { cursor: pointer; color: var(--ink-2); }
 .loaded-only { display: none; } body.loaded .loaded-only { display: inline-block; }
 .reportbar { background: var(--accent-wash); border-bottom: 1px solid var(--ring); font-size: 13px; }
 .reportbar .topin { padding: 7px 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+body.report-mode nav.tabs [data-tab=library], body.report-mode [data-tab=library], body.report-mode #guide-library { display: none !important; }
 /* drive library */
 table.lib td { vertical-align: middle; }
 table.lib tr.grow.open td { background: var(--surface-2); }
@@ -1378,7 +1379,8 @@ if (typeof module !== 'undefined') module.exports = GTMDemo;
       files: metas.map(function (m) { return { name: m.fileName, json: m.raw }; })
     };
     var data = JSON.stringify(payload).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-    var html = SRC.replace('</head>', '<script id="embedded-audit" type="application/json">' + data + '<\/script>\n</head>');
+    // Saved reports leave out the Drive library service address, so the file carries no way back to internal services.
+    var html = (LIBRARY_SERVICE_URL ? SRC.split(LIBRARY_SERVICE_URL).join('') : SRC).replace('</head>', '<script id="embedded-audit" type="application/json">' + data + '<\/script>\n</head>');
     var m = S.cur.model.meta;
     var name = ('GTM-audit_' + (m.container.publicId || m.container.name) + '_v' + m.versionId + (S.prev ? '_vs_v' + S.prev.model.meta.versionId : '') + '_' + stamp(now) + '.html').replace(/[^\w.-]+/g, '-');
     try {
@@ -1403,6 +1405,7 @@ if (typeof module !== 'undefined') module.exports = GTMDemo;
       if (metas.length === 2) setVersions(metas[0], metas[1], true); else setVersions(metas[0], null, true);
       S.demo = !!p.demo;
       S.report = { savedAt: p.savedAt };
+      document.body.classList.add('report-mode');
       var bar = document.createElement('div'); bar.className = 'reportbar';
       bar.innerHTML = '<div class="topin"><b>Saved report</b><span>' + esc(metas[metas.length - 1].container.name) + ', saved ' + esc(new Date(p.savedAt).toLocaleString()) + '.</span><span class="muted">Snapshot of the export(s) at that time. Use Home to audit a different file.</span></div>';
       document.querySelector('header.top').appendChild(bar);
@@ -1501,6 +1504,7 @@ if (typeof module !== 'undefined') module.exports = GTMDemo;
   /* ---------- render dispatcher ---------- */
   function render() {
     Array.prototype.forEach.call(document.querySelectorAll('nav.tabs [data-tab]'), function (b) { b.setAttribute('aria-current', b.getAttribute('data-tab') === S.tab ? 'page' : 'false'); });
+    if (S.tab === 'library' && S.report) S.tab = 'overview';
     if (S.tab === 'library') { main.innerHTML = viewLibrary(); renderLibList(); return; }
     if (!S.cur && S.tab !== 'help') { main.innerHTML = viewEmpty(); return; }
     var v = { overview: viewOverview, issues: viewIssues, explorer: viewExplorer, map: viewMap, compare: viewCompare, help: viewHelp }[S.tab];
