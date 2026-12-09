@@ -268,3 +268,12 @@ $('#btnCsvView').addEventListener('click', () => { if (lastView.rows.length > 1)
     $('#tablewrap').innerHTML = '<div class="empty">Could not load the spec files. Refresh the page; if it keeps happening, tell Platform Solutions.</div>';
   }
 })();
+
+/* Links to the other tools work only on the live site: they are buttons with no address, so a saved copy of this page carries no link back. */
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-goto]'); if (!g) return;
+  e.preventDefault();
+  if (!/^https?:$/.test(location.protocol)) return;
+  const u = new URL(g.dataset.goto, location.href).href;
+  if (g.dataset.newtab) { const w = window.open(u, '_blank'); if (w) w.opener = null; } else location.href = u;
+});

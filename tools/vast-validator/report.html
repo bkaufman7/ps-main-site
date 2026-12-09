@@ -144,10 +144,8 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
 
   async function load() {
     if (window.__REPORT__) return window.__REPORT__;
-    const m = location.hash.match(/^#r=1\.([A-Za-z0-9_-]+)$/);
-    if (!m) { fail('This link is missing its report data. Ask the sender to share the link again.'); return null; }
-    try { return await unpack(m[1]); }
-    catch { fail('This report link is incomplete. It was probably cut off when it was pasted. Ask the sender to send the link again, or to send the downloadable report file instead.'); return null; }
+    // Shared report links are no longer supported: reports are sent as downloaded HTML files only.
+    fail('Report links are no longer supported. Ask the sender to send the report as a downloaded file instead.'); return null;
   }
 
   // Report data (v1): { v, at, spec, src, by, note, files: [{ n, f?, x, o, d?, e?, th?, c: [[group, label, expected, found, status, fix, imgs?]] }] }

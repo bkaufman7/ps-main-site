@@ -37,6 +37,7 @@ header.top { position: sticky; top: 0; z-index: 20; background: var(--page); bor
 .topin, main { max-width: 1240px; margin: 0 auto; padding: 10px 20px; }
 .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .logo { text-decoration: none; color: inherit; font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.linklike { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
 button.logo { background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; }
 .logo i { padding: 0 5px; height: 22px; border-radius: 6px; background: var(--accent); display: inline-grid; place-items: center; color: #fff; font-style: normal; font-size: 12px; }
 .spacer { flex: 1; }
@@ -177,7 +178,7 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
       <button class="btn" id="ppBtn" aria-haspopup="true" aria-expanded="false">Spec profiles: <b id="ppLabel"></b> ▾</button>
       <div class="pp-menu" id="ppMenu" hidden></div>
     </div>
-    <a class="btn" href="../spec-sheet/#streaming" target="_blank" rel="noopener" title="Streaming video (CTV) specs for every publisher, with CSV downloads">Master spec sheet</a>
+    <button type="button" class="btn" data-goto="../spec-sheet/#streaming" data-newtab="1" title="Streaming video (CTV) specs for every publisher, with CSV downloads">Master spec sheet</button>
     <button class="btn" id="btnThresh">Specs</button>
     <button class="btn" id="btnDemo">Load demo</button>
     <button class="btn" id="btnShare" disabled>Share report</button>
@@ -264,12 +265,12 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
 </main>
 
 <footer>
-  Spec sources: each publisher profile links to its own spec page in the spec editor (Hulu: <a href="https://help.innovid.com/hc/en-us/articles/360010487857-Understanding-Innovid-Video-Specs" target="_blank" rel="noopener">Innovid: Understanding Innovid Video Specs</a>). Publishers can change their specs at any time, so confirm edge cases against the publisher's current spec, or see the <a href="../spec-sheet/#streaming" target="_blank" rel="noopener">Master spec sheet</a>.
+  Spec sources: each publisher profile links to its own spec page in the spec editor (Hulu: <a href="https://help.innovid.com/hc/en-us/articles/360010487857-Understanding-Innovid-Video-Specs" target="_blank" rel="noopener">Innovid: Understanding Innovid Video Specs</a>). Publishers can change their specs at any time, so confirm edge cases against the publisher's current spec, or see the <button type="button" class="linklike" data-goto="../spec-sheet/#streaming" data-newtab="1">Master spec sheet</button>.
   Analysis uses MediaInfo (mediainfo.js) and FFmpeg (ffmpeg.wasm) running locally. Bars, slate, interlace and loudness results are automated detections; spot-check any borderline result by eye.
 </footer>
 
 <div id="modal" class="modal" hidden><div class="modal-card" id="modalBody" role="dialog" aria-modal="true" aria-label="Instructions"></div></div>
 
-<script type="module" src="app.js?v=ss202612091100"></script>
+<script type="module" src="app.js?v=ss202612091110"></script>
 </body>
 </html>

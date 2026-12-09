@@ -40,6 +40,7 @@ header.top { position: sticky; top: 0; z-index: 20; background: var(--page); bor
 .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 header.top .brand { gap: 8px; }
 .logo { text-decoration: none; color: inherit; font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.linklike { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
 button.logo { background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; }
 .logo i { padding: 0 5px; height: 22px; border-radius: 6px; background: var(--accent); display: inline-grid; place-items: center; color: #fff; font-style: normal; font-size: 12px; }
 .spacer { flex: 1; }
@@ -185,12 +186,12 @@ footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(
 
 <footer>
   Tags are requested from your browser, the way a player would request them, so checks can register test requests or impressions with the ad server. Some ad servers don't allow browser requests (CORS); for those, paste the VAST XML instead.
-  To check the video file itself (loudness, bars, slate), use the <a href="../video-validator/">Video Spec Validator</a>.
+  To check the video file itself (loudness, bars, slate), use the <button type="button" class="linklike" data-goto="../video-validator/">Video Spec Validator</button>.
   Transcode rules follow the selected publisher spec. Confirm edge cases against the publisher's current spec.
 </footer>
 
 <div id="modal" class="modal" hidden><div class="modal-card" id="modalBody" role="dialog" aria-modal="true"></div></div>
 
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>

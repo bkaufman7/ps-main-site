@@ -787,3 +787,12 @@ $('#btnCsv').addEventListener('click', exportCsv);
 
 renderProfiles(); render();
 window.__vt = { items, evaluate, parseRows, parseVast, fillMacros, get active() { return active; } };
+
+/* Links to the other tools work only on the live site: they are buttons with no address, so a saved copy of this page carries no link back. */
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-goto]'); if (!g) return;
+  e.preventDefault();
+  if (!/^https?:$/.test(location.protocol)) return;
+  const u = new URL(g.dataset.goto, location.href).href;
+  if (g.dataset.newtab) { const w = window.open(u, '_blank'); if (w) w.opener = null; } else location.href = u;
+});
