@@ -112,7 +112,14 @@ function getMediaInfo() {
   if (!miPromise) miPromise = mediaInfoFactory({ format: 'object', full: true, locateFile: () => BASE + 'vendor/mediainfo/MediaInfoModule.wasm' });
   return miPromise;
 }
+let miLock = Promise.resolve();
 async function readMetadata(file) {
+  // One MediaInfo instance, one file at a time (it's fast); ffmpeg checks run in parallel.
+  const turn = miLock; let release; miLock = new Promise(r => release = r);
+  await turn;
+  try { return await readMetadataNow(file); } finally { release(); }
+}
+async function readMetadataNow(file) {
   const mi = await getMediaInfo();
   const res = await mi.analyzeData(file.size, async (size, offset) => new Uint8Array(await file.slice(offset, offset + size).arrayBuffer()));
   const tracks = res?.media?.track || [];
@@ -141,26 +148,41 @@ async function readMetadata(file) {
 }
 
 /* ---------------- Deep checks (ffmpeg.wasm) ---------------- */
-let ff = null, ffLoading = null;
+// One analyzer per parallel slot ("lane"). Each file being checked uses its own lane's analyzer.
+const lanes = []; // [{ ff, loading, busy }]
+function stopLane(lane) { if (lane?.ff) { try { lane.ff.terminate(); } catch { /* already stopped */ } } if (lane) { lane.ff = null; lane.loading = null; } }
 // Free the analyzers' memory once nothing is left to check, so playback has the RAM.
 // The next drop reloads them from the browser cache (a second or two).
 function unloadAnalyzers() {
-  if (ff) { try { ff.terminate(); } catch { /* already stopped */ } }
-  ff = null; ffLoading = null;
+  lanes.forEach(stopLane);
   if (miPromise) { const p = miPromise; miPromise = null; p.then(mi => { try { mi.close(); } catch { /* ignore */ } }).catch(() => {}); }
 }
-async function getFFmpeg(onStage) {
-  if (ff) return ff;
-  if (!ffLoading) {
-    ffLoading = (async () => {
+async function getFFmpeg(lane, onStage) {
+  if (lane.ff) return lane.ff;
+  if (!lane.loading) {
+    lane.loading = (async () => {
       onStage?.('Loading analyzer (first run downloads about 32 MB)');
       const inst = new FFmpeg();
       await inst.load({ coreURL: BASE + 'vendor/ffmpeg-core/ffmpeg-core.js', wasmURL: BASE + 'vendor/ffmpeg-core/ffmpeg-core.wasm' });
-      ff = inst;
+      lane.ff = inst;
       return inst;
     })();
   }
-  return ffLoading;
+  return lane.loading;
+}
+
+/* How many files to check at once: Auto picks from the computer's cores and memory. */
+function autoParallel() {
+  // Browsers report memory capped at 8 GB, so use it only to hold small machines to 1; size by cores otherwise.
+  // 4 threads -> 1, 8 -> 2, 12 (e.g. i7-1265U) -> 3, 16+ -> 4.
+  const cores = navigator.hardwareConcurrency || 4;
+  const mem = navigator.deviceMemory; // GB; not reported by Firefox/Safari
+  if (mem && mem <= 4) return 1;
+  return Math.max(1, Math.min(4, Math.round(cores / 4)));
+}
+function parallelCount() {
+  const v = $('#parallel')?.value || 'auto';
+  return v === 'auto' ? autoParallel() : Math.max(1, Math.min(4, +v || 1));
 }
 
 function parseDeep(lines, duration) {
@@ -200,9 +222,9 @@ async function jpgDataUrl(inst, file) {
   try { await inst.deleteFile(file); } catch { /* ignore */ }
   return new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(new Blob([data], { type: 'image/jpeg' })); });
 }
-async function runDeep(item, onProgress, onStage) {
+async function runDeep(item, onProgress, onStage, lane) {
   const { file, m } = item;
-  const inst = await getFFmpeg(onStage);
+  const inst = await getFFmpeg(lane, onStage);
   onStage?.('Analyzing');
   const dir = '/in' + (++seq);
   await inst.createDir(dir);
@@ -412,7 +434,6 @@ function evaluate(m, P) {
 }
 
 /* ---------------- Processing queue ---------------- */
-let running = false;
 const VIDEO_RE = /\.(mp4|mov|m4v|mxf|webm|mkv|avi|mpg|mpeg|ts)$/i;
 // entries: [{ file, path }] where path is the folder the file came from ('' for loose files)
 function addFiles(entries) {
@@ -468,8 +489,7 @@ function waitWhilePlaying() {
 function onPlaybackChange() {
   if (checksPaused()) {
     // Stop the file being analyzed right now; it restarts from the beginning once playback stops.
-    const busy = items.find(i => i.status === 'busy' && i.deepRunning);
-    if (busy && ff) { busy.interrupted = true; try { ff.terminate(); } catch { /* ignore */ } ff = null; ffLoading = null; }
+    for (const busy of items.filter(i => i.status === 'busy' && i.deepRunning && i.lane)) { busy.interrupted = true; stopLane(busy.lane); }
   } else if (resumeWaiters.length) {
     const w = resumeWaiters; resumeWaiters = [];
     for (const i of items) if (i.status === 'queued') i.stage = 'Queued';
@@ -484,11 +504,30 @@ function updatePauseNote() {
 }
 ['play', 'playing', 'pause', 'ended', 'emptied'].forEach(t => $('#list').addEventListener(t, e => { if (e.target.tagName === 'VIDEO') onPlaybackChange(); }, true));
 
-async function pump() {
-  if (running) return;
-  running = true;
+let activeLanes = 0;
+function pump() {
+  // Start lanes until we're at the chosen number of files at once (or out of queued files).
+  const want = parallelCount();
+  while (activeLanes < want && items.some(i => i.status === 'queued')) {
+    let lane = lanes.find(l => !l.busy);
+    if (!lane) { lane = { ff: null, loading: null, busy: false }; lanes.push(lane); }
+    lane.busy = true; activeLanes++;
+    runLane(lane).finally(() => {
+      lane.busy = false; activeLanes--;
+      if (activeLanes === 0) {
+        if (!items.some(i => i.status === 'busy' || i.status === 'queued')) unloadAnalyzers();
+        else pump();
+        updatePauseNote();
+      }
+    });
+  }
+  // Fewer lanes wanted now (setting lowered): free the idle analyzers.
+  lanes.filter(l => !l.busy).forEach(stopLane);
+}
+async function runLane(lane) {
   let it;
   while ((it = items.find(i => i.status === 'queued'))) {
+    if (lanes.filter(l => l.busy).indexOf(lane) >= parallelCount()) return; // setting lowered: this lane stops after its current file
     await waitWhilePlaying();
     if (!items.includes(it) || it.status !== 'queued') continue;
     it.status = 'busy'; it.stage = 'Reading metadata'; it.progress = 0; render();
@@ -499,15 +538,15 @@ async function pump() {
       render();
       if (checksPaused()) { it.status = 'queued'; continue; } // a video started playing: wait, then redo this file
       try {
-        it.deepRunning = true;
-        it.m.deep = await runDeep(it, p => { it.progress = p; updateProgress(it); }, s => { it.stage = s; render(); });
+        it.deepRunning = true; it.lane = lane;
+        it.m.deep = await runDeep(it, p => { it.progress = p; updateProgress(it); }, s => { it.stage = s; render(); }, lane);
       } catch (e) {
         if (!items.includes(it)) continue; // stopped by Clear: not an error
         if (it.interrupted) { it.interrupted = false; it.status = 'queued'; it.progress = 0; it.m = { name: it.file.name, folder: it.folder, sizeBytes: it.file.size }; continue; }
         console.error(e);
         it.m.deep = { ok: false, error: String(e?.message || e) };
         it.error = 'Deep checks could not run: ' + (e?.message || e);
-      } finally { it.deepRunning = false; }
+      } finally { it.deepRunning = false; it.lane = null; }
       it.status = 'done';
     } catch (e) {
       console.error(e);
@@ -515,9 +554,6 @@ async function pump() {
     }
     render();
   }
-  running = false;
-  if (!items.some(i => i.status === 'busy' || i.status === 'queued')) unloadAnalyzers();
-  updatePauseNote();
 }
 
 /* ---------------- Rendering ---------------- */
@@ -1119,10 +1155,9 @@ $('#btnCsv').addEventListener('click', exportCsv);
 function resetAll() {
   const pending = items.filter(it => it.status === 'busy' || it.status === 'queued').length;
   if (pending && !confirm(`${pending} file${pending === 1 ? ' is' : 's are'} still being checked. Stop and clear everything?`)) return;
-  if (items.some(it => it.status === 'busy') && ff) {
+  if (items.some(it => it.status === 'busy')) {
     // The analyzer can't be paused mid-file, so stop it; the next file starts a fresh one (served from the browser cache).
-    try { ff.terminate(); } catch { /* already stopped */ }
-    ff = null; ffLoading = null;
+    lanes.forEach(stopLane);
   }
   for (const it of items) if (it.url) URL.revokeObjectURL(it.url);
   items.length = 0;
@@ -1137,6 +1172,9 @@ function resetAll() {
   $('#drop').focus({ preventScroll: true });
 }
 $('#btnClear').addEventListener('click', resetAll);
+{ const sel = $('#parallel'); const saved = store.get('parallel'); if (saved) sel.value = saved;
+  sel.querySelector('option[value="auto"]').textContent = `Auto (${autoParallel()})`;
+  sel.addEventListener('change', () => { store.set('parallel', sel.value); pump(); }); }
 { const t = $('#pauseOnPlay'); const saved = store.get('pauseOnPlay'); t.checked = saved === null ? true : !!saved;
   t.addEventListener('change', () => { store.set('pauseOnPlay', t.checked); onPlaybackChange(); }); }
 $('#logoHome').addEventListener('click', () => resetAll());
@@ -1190,7 +1228,7 @@ $('#modal').addEventListener('click', e => {
 });
 
 renderProfiles(); render(); loadProfiles();
-window.__vv = { get analyzerLoaded() { return !!ff || !!ffLoading; }, checksPaused, items, evaluate, get active() { return active; }, get selected() { return selected; }, scopeProfiles };
+window.__vv = { get analyzerLoaded() { return lanes.some(l => l.ff || l.loading); }, get busyNow() { return items.filter(i => i.status === 'busy').length; }, lanes, checksPaused, items, evaluate, get active() { return active; }, get selected() { return selected; }, scopeProfiles };
 
 /* Links to the other tools work only on the live site: they are buttons with no address, so a saved copy of this page carries no link back. */
 document.addEventListener('click', e => {
