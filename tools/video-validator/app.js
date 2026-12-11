@@ -142,6 +142,13 @@ async function readMetadata(file) {
 
 /* ---------------- Deep checks (ffmpeg.wasm) ---------------- */
 let ff = null, ffLoading = null;
+// Free the analyzers' memory once nothing is left to check, so playback has the RAM.
+// The next drop reloads them from the browser cache (a second or two).
+function unloadAnalyzers() {
+  if (ff) { try { ff.terminate(); } catch { /* already stopped */ } }
+  ff = null; ffLoading = null;
+  if (miPromise) { const p = miPromise; miPromise = null; p.then(mi => { try { mi.close(); } catch { /* ignore */ } }).catch(() => {}); }
+}
 async function getFFmpeg(onStage) {
   if (ff) return ff;
   if (!ffLoading) {
@@ -447,25 +454,60 @@ async function filesFromDrop(dt) {
   finally { drop.classList.remove('over'); $('#dropText').textContent = DROP_TEXT; }
   return out;
 }
+/* Pause checks while a video plays (toggle on the page, remembered per browser) */
+const pauseOn = () => $('#pauseOnPlay')?.checked;
+const playbackActive = () => [...document.querySelectorAll('#list video')].some(v => v.isConnected && !v.paused && !v.ended);
+const checksPaused = () => pauseOn() && playbackActive();
+let resumeWaiters = [];
+function waitWhilePlaying() {
+  if (!checksPaused()) return Promise.resolve();
+  for (const i of items) if (i.status === 'queued') i.stage = 'Paused while a video plays';
+  render(); updatePauseNote();
+  return new Promise(r => resumeWaiters.push(r));
+}
+function onPlaybackChange() {
+  if (checksPaused()) {
+    // Stop the file being analyzed right now; it restarts from the beginning once playback stops.
+    const busy = items.find(i => i.status === 'busy' && i.deepRunning);
+    if (busy && ff) { busy.interrupted = true; try { ff.terminate(); } catch { /* ignore */ } ff = null; ffLoading = null; }
+  } else if (resumeWaiters.length) {
+    const w = resumeWaiters; resumeWaiters = [];
+    for (const i of items) if (i.status === 'queued') i.stage = 'Queued';
+    w.forEach(f => f()); render();
+  }
+  updatePauseNote();
+}
+function updatePauseNote() {
+  const el = $('#pauseNote'); if (!el) return;
+  const waiting = items.some(i => i.status === 'queued' || i.status === 'busy');
+  el.textContent = checksPaused() && waiting ? 'File checks are paused while a video plays. They pick back up when you pause it or it ends.' : '';
+}
+['play', 'playing', 'pause', 'ended', 'emptied'].forEach(t => $('#list').addEventListener(t, e => { if (e.target.tagName === 'VIDEO') onPlaybackChange(); }, true));
+
 async function pump() {
   if (running) return;
   running = true;
   let it;
   while ((it = items.find(i => i.status === 'queued'))) {
-    it.status = 'busy'; it.stage = 'Reading metadata'; render();
+    await waitWhilePlaying();
+    if (!items.includes(it) || it.status !== 'queued') continue;
+    it.status = 'busy'; it.stage = 'Reading metadata'; it.progress = 0; render();
     try {
       it.m = await readMetadata(it.file);
       if (!items.includes(it)) continue; // cleared while reading metadata: skip the deep checks
       it.m.folder = it.folder;
       render();
+      if (checksPaused()) { it.status = 'queued'; continue; } // a video started playing: wait, then redo this file
       try {
+        it.deepRunning = true;
         it.m.deep = await runDeep(it, p => { it.progress = p; updateProgress(it); }, s => { it.stage = s; render(); });
       } catch (e) {
         if (!items.includes(it)) continue; // stopped by Clear: not an error
+        if (it.interrupted) { it.interrupted = false; it.status = 'queued'; it.progress = 0; it.m = { name: it.file.name, folder: it.folder, sizeBytes: it.file.size }; continue; }
         console.error(e);
         it.m.deep = { ok: false, error: String(e?.message || e) };
         it.error = 'Deep checks could not run: ' + (e?.message || e);
-      }
+      } finally { it.deepRunning = false; }
       it.status = 'done';
     } catch (e) {
       console.error(e);
@@ -474,6 +516,8 @@ async function pump() {
     render();
   }
   running = false;
+  if (!items.some(i => i.status === 'busy' || i.status === 'queued')) unloadAnalyzers();
+  updatePauseNote();
 }
 
 /* ---------------- Rendering ---------------- */
@@ -1082,6 +1126,7 @@ function resetAll() {
   }
   for (const it of items) if (it.url) URL.revokeObjectURL(it.url);
   items.length = 0;
+  { const w = resumeWaiters; resumeWaiters = []; w.forEach(f => f()); }
   filter = 'all';
   $('#banner').classList.remove('on'); $('#banner').innerHTML = '';
   setSpecsOpen(false); specMsg('');
@@ -1092,6 +1137,8 @@ function resetAll() {
   $('#drop').focus({ preventScroll: true });
 }
 $('#btnClear').addEventListener('click', resetAll);
+{ const t = $('#pauseOnPlay'); const saved = store.get('pauseOnPlay'); t.checked = saved === null ? true : !!saved;
+  t.addEventListener('change', () => { store.set('pauseOnPlay', t.checked); onPlaybackChange(); }); }
 $('#logoHome').addEventListener('click', () => resetAll());
 
 /* ---------------- Instructions ---------------- */
@@ -1143,7 +1190,7 @@ $('#modal').addEventListener('click', e => {
 });
 
 renderProfiles(); render(); loadProfiles();
-window.__vv = { items, evaluate, get active() { return active; }, get selected() { return selected; }, scopeProfiles };
+window.__vv = { get analyzerLoaded() { return !!ff || !!ffLoading; }, checksPaused, items, evaluate, get active() { return active; }, get selected() { return selected; }, scopeProfiles };
 
 /* Links to the other tools work only on the live site: they are buttons with no address, so a saved copy of this page carries no link back. */
 document.addEventListener('click', e => {
