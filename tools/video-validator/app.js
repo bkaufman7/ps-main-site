@@ -11,10 +11,10 @@ const BASE = new URL('./', import.meta.url).href;
 const HULU = {
   id: 'hulu', name: 'Hulu (Innovid spec, default)',
   maxSizeMB: 1024, recSizeMB: 200, durations: '15,30,60', durTol: 0.5,
-  width: 1920, height: 1080, altRes: '', fps: '23.976,25,29.97', minVideoMbps: 15, requireCBR: 1,
-  audioCodecs: 'PCM,AAC', minAudioKbps: 192, bitDepths: '16,24', sampleRate: 48000, channels: 2, maxAudioStreams: 1,
-  loudTarget: -24, loudTol: 2, tpMax: -6, tpMin: -9, maxSilence: 1.5,
-  maxEdgeBlack: 0.5, slateMin: 1.0, endCardMax: 10, barsPct: 1.0, interlacePct: 25,
+  width: 1920, height: 1080, altRes: '', fps: '23.976,25,29.97', fpsRangeMin: 23.976, fpsRangeMax: 30, minVideoMbps: 15, requireCBR: 1,
+  audioCodecs: 'PCM,AAC', minAudioKbps: 192, bitDepths: '16,24', sampleRate: 48000, sampleRatesWarn: '44100', channels: 2, maxAudioStreams: 1,
+  loudTarget: -24, loudTol: 2, tpMax: -6, tpMin: '', maxSilence: 1.5,
+  maxEdgeBlack: 0.5, slateMin: 1.0, endCardMax: 10, barsPct: 1.0, interlacePct: 90,
 };
 // Publisher-official profiles (pulled Dec 3, 2026). Detection thresholds (silence, black, slate, end card, bars,
 // interlace) are not published by any of these publishers, so they keep the Innovid defaults above.
@@ -47,14 +47,14 @@ const SPEC_KEYS = Object.keys(HULU).filter(k => k !== 'id' && k !== 'name');
 const FIELDS = [
   ['maxSizeMB', 'Max file size (MB), fail above'], ['recSizeMB', 'Recommended size (MB), warn above'],
   ['durations', 'Allowed spot lengths (s, comma list)'], ['durTol', 'Duration tolerance (± s)'],
-  ['width', 'Width (px)'], ['height', 'Height (px)'], ['altRes', 'Also accepted resolutions, warn (e.g. 1280x720)'], ['fps', 'Allowed frame rates (comma list)'],
+  ['width', 'Width (px)'], ['height', 'Height (px)'], ['altRes', 'Also accepted resolutions, warn (e.g. 1280x720)'], ['fps', 'Allowed frame rates (comma list)'], ['fpsRangeMin', 'Frame rate range, warn inside (min fps)'], ['fpsRangeMax', 'Frame rate range, warn inside (max fps)'],
   ['minVideoMbps', 'Min video bitrate (Mbps, ProRes exempt)'], ['requireCBR', 'Require constant bitrate (1 = yes, 0 = no)'],
   ['audioCodecs', 'Allowed audio codecs'], ['minAudioKbps', 'Min audio bitrate (kbps, PCM exempt)'],
-  ['bitDepths', 'Allowed audio bit depths (PCM)'], ['sampleRate', 'Sample rate (Hz)'], ['channels', 'Audio channels'],
+  ['bitDepths', 'Allowed audio bit depths (PCM)'], ['sampleRate', 'Sample rate (Hz)'], ['sampleRatesWarn', 'Also accepted sample rates, warn (Hz, comma list)'], ['channels', 'Audio channels'],
   ['maxAudioStreams', 'Max audio streams'], ['loudTarget', 'Loudness target (LKFS)'], ['loudTol', 'Loudness tolerance (±)'],
   ['tpMax', 'True peak max (dBTP)'], ['tpMin', 'True peak min (dBTP, blank = none)'], ['maxSilence', 'Longest silence allowed (s)'],
   ['maxEdgeBlack', 'Black at head/tail allowed (s)'], ['slateMin', 'Still frame at head/tail flagged at (s)'], ['endCardMax', 'End card: fail if one still runs over (s, blank = never)'],
-  ['barsPct', 'Bars: min edge size (% of frame)'], ['interlacePct', 'Interlaced frames to flag (%)'],
+  ['barsPct', 'Bars: min edge size (% of frame)'], ['interlacePct', 'Interlaced frames to warn on when not flagged (%)'],
 ];
 
 const store = {
@@ -139,7 +139,7 @@ async function readMetadataNow(file) {
       width: num(v.Width), height: num(v.Height), dar: num(v.DisplayAspectRatio),
       fps: num(v.FrameRate) ?? num(v.FrameRate_Nominal), fpsMode,
       fpsMin: num(v.FrameRate_Minimum), fpsMax: num(v.FrameRate_Maximum),
-      scanType: v.ScanType || v.ScanType_Original || '', bitrate: num(v.BitRate) ?? num(v.BitRate_Nominal) ?? num(v.BitRate_Maximum),
+      scanType: v.ScanType || v.ScanType_Original || '', chroma: v.ChromaSubsampling || '', bitrate: num(v.BitRate) ?? num(v.BitRate_Nominal) ?? num(v.BitRate_Maximum),
       bitrateMode: v.BitRate_Mode || '', bitDepth: num(v.BitDepth),
     } : null,
     audioStreams: auds.length,
@@ -284,9 +284,25 @@ function edgeStills(freeze, dur) {
   }
   return chains.filter(c => c.s <= 0.2 || c.e >= (dur || 0) - 0.25);
 }
+// Publisher note: how one measured value fares against the other ready profiles (like Innovid's
+// "meets Hulu >= 15,000 kbps, below Peacock >= 20,000 kbps"). Profiles with the same threshold are grouped.
+function pubNote(P, need, passes, fmt) {
+  const others = (typeof profiles !== 'undefined' ? profiles : []).filter(Q => Q.id !== P.id && Q.id !== '__new' && Q.status === 'Ready');
+  if (!others.length) return '';
+  const groups = new Map(); // "meets|label" -> names
+  for (const Q of others) {
+    const t = need(Q); if (t == null) continue;
+    const key = (passes(Q, t) ? 'Meets ' : 'Misses ') + fmt(t);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(Q.name);
+  }
+  if (!groups.size) return '';
+  const parts = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([k, names]) => `${k}: ${names.join(', ')}`);
+  return parts.join('. ') + '.';
+}
 function evaluate(m, P) {
   const C = [];
-  const add = (group, label, expected, actual, status, fix = '', imgs = []) => C.push({ group, label, expected, actual, status, fix, imgs });
+  const add = (group, label, expected, actual, status, fix = '', imgs = [], note = '') => C.push({ group, label, expected, actual, status, fix, imgs, note });
   const v = m.v, a = m.a, d = m.deep || {};
   const deepOk = !!d.ok;
 
@@ -316,18 +332,24 @@ function evaluate(m, P) {
       isAVC && !/^(main|high)/i.test(v.profile) ? 'Re-encode with the H.264 High or Main profile.' : isProRes && /proxy/i.test(v.profile) ? 'ProRes Proxy is low quality; send ProRes 422 HQ or the H.264 master.' : (!isAVC && !isProRes ? 'Re-export as H.264 MP4 or ProRes MOV.' : ''));
     const resOk = v.width === +P.width && v.height === +P.height;
     const alt = list(P.altRes).map(x => x.toLowerCase().replace(/\s/g, '').split(/x|×/).map(Number));
-    const altOk = !resOk && alt.some(([w, h]) => w === v.width && h === v.height);
+    const bigger = !resOk && v.width >= +P.width && v.height >= +P.height && v.dar != null && Math.abs(v.dar - 16 / 9) < 0.01;
+    const altOk = !resOk && (bigger || alt.some(([w, h]) => w === v.width && h === v.height));
     const altTxt = alt.length ? ` (${list(P.altRes).join(', ')} accepted)` : '';
     add('Video', 'Resolution', `${P.width} x ${P.height}${altTxt}`, `${v.width} x ${v.height}`, resOk ? 'pass' : altOk ? 'warn' : 'fail',
-      resOk ? '' : altOk ? `Accepted, but ${P.width} x ${P.height} is preferred. Send the full-resolution master if you have it.`
+      resOk ? '' : bigger ? `Larger than ${P.width} x ${P.height}; it will be scaled down. Export at ${P.width} x ${P.height} to control the result.`
+        : altOk ? `Accepted, but ${P.width} x ${P.height} is preferred. Send the full-resolution master if you have it.`
         : `Re-export at ${P.width} x ${P.height} from the master. Do not upscale a smaller file.`);
     const darOk = v.dar != null && Math.abs(v.dar - 16 / 9) < 0.01;
     add('Video', 'Display aspect ratio', '16:9', v.dar ? `${v.dar.toFixed(3)}:1` : 'Unknown', darOk ? 'pass' : 'fail',
       darOk ? '' : 'Display aspect must be 16:9 with square pixels.');
     const fpsList = numList(P.fps);
     const fpsOk = v.fps != null && fpsList.some(x => Math.abs(x - v.fps) < 0.01);
-    add('Video', 'Frame rate', fpsList.join(', ') + ' fps', v.fps != null ? `${(+v.fps).toFixed(3)} fps` : 'Unknown', fpsOk ? 'pass' : 'fail',
-      fpsOk ? '' : `Re-export at the native frame rate of the master (${fpsList.join(', ')}). Remove any pull-down.`);
+    const rMin = num(P.fpsRangeMin), rMax = num(P.fpsRangeMax);
+    const inRange = !fpsOk && v.fps != null && rMin != null && rMax != null && v.fps >= rMin - 0.01 && v.fps <= rMax + 0.01;
+    add('Video', 'Frame rate', fpsList.join(', ') + ' fps' + (rMin != null && rMax != null ? ` (${rMin} to ${rMax} accepted)` : ''), v.fps != null ? `${(+v.fps).toFixed(3)} fps` : 'Unknown',
+      v.fps == null ? 'skip' : fpsOk ? 'pass' : inRange ? 'warn' : 'fail',
+      fpsOk || v.fps == null ? '' : inRange ? `Accepted by most publishers, but ${fpsList.join(', ')} fps is preferred. Use the master's native rate.`
+        : `Re-export at the native frame rate of the master (${fpsList.join(', ')}). Remove any pull-down.`);
     const metaVfr = /^v/i.test(v.fpsMode || '');
     const detVfr = deepOk && d.vfr && d.vfr.ratio > 0.01;
     const vfr = metaVfr || detVfr;
@@ -339,14 +361,23 @@ function evaluate(m, P) {
     const metaIl = /interlac|mbaff/i.test(v.scanType);
     let pct = null;
     if (deepOk && d.idet) { const i = d.idet, tot = i.tff + i.bff + i.prog; pct = tot ? 100 * (i.tff + i.bff) / tot : 0; }
-    if (metaIl || (pct != null && pct >= +P.interlacePct)) { ilStatus = 'fail'; ilActual = `${metaIl ? 'Flagged ' + v.scanType : 'Progressive flag'}${pct != null ? `, ${pct.toFixed(0)}% frames detected interlaced` : ''}`; }
-    else if (pct != null) ilActual = `Progressive (${pct.toFixed(0)}% interlaced frames detected)`;
-    add('Video', 'Scan type', 'Progressive', ilActual, ilStatus, ilStatus === 'fail' ? 'Re-encode from the master using an auto-adaptive de-interlace filter.' : '');
+    // The file's own scan flag decides a fail; frame analysis alone can misread heavily compressed or synthetic footage, so it only warns.
+    if (metaIl) { ilStatus = 'fail'; ilActual = `Flagged ${v.scanType}${pct != null ? `, ${pct.toFixed(0)}% frames detected interlaced` : ''}`; }
+    else if (pct != null && pct >= (num(P.interlacePct) ?? 90)) { ilStatus = 'warn'; ilActual = `Progressive flag, but ${pct.toFixed(0)}% of frames look interlaced`; }
+    else if (pct != null) ilActual = `Progressive (${pct.toFixed(0)}% of frames look interlaced)`;
+    add('Video', 'Scan type', 'Progressive', ilActual, ilStatus, ilStatus === 'fail' ? 'Re-encode from the master using an auto-adaptive de-interlace filter.'
+      : ilStatus === 'warn' ? 'Frame analysis suggests interlacing even though the file says progressive. Check motion edges for combing; if you see it, deinterlace and re-export.' : '');
+    // Chroma subsampling (Innovid recommends 4:2:0; ProRes masters are normally 4:2:2)
+    if (v.chroma === undefined) { /* measured before this check existed */ }
+    else if (isProRes) add('Video', 'Chroma subsampling', '4:2:0 (ProRes exempt)', v.chroma || 'Unknown', 'na');
+    else if (!v.chroma) add('Video', 'Chroma subsampling', '4:2:0', 'Not recorded', 'skip');
+    else add('Video', 'Chroma subsampling', '4:2:0', v.chroma, v.chroma === '4:2:0' ? 'pass' : 'warn', v.chroma === '4:2:0' ? '' : 'Re-export with 4:2:0 chroma (yuv420p), the standard for H.264 delivery.');
     // Bitrate
     const mbps = v.bitrate != null ? v.bitrate / 1e6 : null;
     if (isProRes) add('Video', 'Video bitrate', `Above ${P.minVideoMbps} Mbps (waived for ProRes)`, mbps != null ? `${f1(mbps)} Mbps` : 'Unknown', 'na');
     else add('Video', 'Video bitrate', `Above ${P.minVideoMbps} Mbps`, mbps != null ? `${f1(mbps)} Mbps` : 'Unknown',
-      mbps == null ? 'skip' : mbps >= +P.minVideoMbps ? 'pass' : 'warn', mbps != null && mbps < +P.minVideoMbps ? `Re-export at ${P.minVideoMbps} Mbps or higher from the master.` : '');
+      mbps == null ? 'skip' : mbps >= +P.minVideoMbps ? 'pass' : 'warn', mbps != null && mbps < +P.minVideoMbps ? `Re-export at ${P.minVideoMbps} Mbps or higher from the master.` : '',
+      [], mbps == null ? '' : pubNote(P, Q => num(Q.minVideoMbps), (Q, t) => mbps >= t, t => `≥ ${t} Mbps`));
     if (+P.requireCBR && !isProRes) {
       // Many MP4s don't record CBR/VBR at all; only flag files that explicitly declare variable bitrate.
       const mode = v.bitrateMode || '';
@@ -400,27 +431,37 @@ function evaluate(m, P) {
       codecs.includes(ac) ? '' : `Deliver ${list(P.audioCodecs).join(' or ')} audio.`);
     const kbps = a.bitrate != null ? a.bitrate / 1000 : null;
     if (isPCM) add('Audio', 'Audio bitrate', `${P.minAudioKbps} kbps minimum`, kbps ? `${Math.round(kbps)} kbps (PCM)` : 'PCM', 'na');
-    else add('Audio', 'Audio bitrate', `${P.minAudioKbps} kbps minimum`, kbps != null ? `${Math.round(kbps)} kbps` : 'Unknown',
-      kbps == null ? 'skip' : kbps >= +P.minAudioKbps ? 'pass' : 'warn', kbps != null && kbps < +P.minAudioKbps ? `Encode audio at ${P.minAudioKbps} kbps or higher.` : '');
+    else {
+      // 2% tolerance: a 192 kbps AAC encode often measures 189-191 kbps.
+      const aOk = kbps != null && kbps >= +P.minAudioKbps * 0.98;
+      add('Audio', 'Audio bitrate', `${P.minAudioKbps} kbps minimum`, kbps != null ? `${Math.round(kbps)} kbps` : 'Unknown',
+        kbps == null ? 'skip' : aOk ? 'pass' : 'warn', kbps != null && !aOk ? `Encode audio at ${P.minAudioKbps} kbps or higher.` : '');
+    }
     if (isPCM) {
       const okD = numList(P.bitDepths).includes(a.bitDepth);
       add('Audio', 'Bit depth', numList(P.bitDepths).join(' or ') + '-bit', a.bitDepth ? `${a.bitDepth}-bit` : 'Unknown', okD ? 'pass' : 'fail', okD ? '' : 'Deliver 16 or 24-bit PCM.');
     } else add('Audio', 'Bit depth', numList(P.bitDepths).join(' or ') + '-bit', 'n/a for ' + (a.codec || 'compressed audio'), 'na');
     const srOk = a.sampleRate === +P.sampleRate;
-    add('Audio', 'Sample rate', `${+P.sampleRate / 1000} kHz`, a.sampleRate ? `${a.sampleRate / 1000} kHz` : 'Unknown', srOk ? 'pass' : 'fail', srOk ? '' : `Resample audio to ${+P.sampleRate / 1000} kHz.`);
+    const srAlt = numList(P.sampleRatesWarn);
+    const srWarn = !srOk && srAlt.includes(a.sampleRate);
+    add('Audio', 'Sample rate', `${+P.sampleRate / 1000} kHz${srAlt.length ? ` (${srAlt.map(x => x / 1000).join(', ')} kHz accepted)` : ''}`, a.sampleRate ? `${a.sampleRate / 1000} kHz` : 'Unknown',
+      a.sampleRate == null ? 'skip' : srOk ? 'pass' : srWarn ? 'warn' : 'fail',
+      srOk || a.sampleRate == null ? '' : srWarn ? `Accepted, but ${+P.sampleRate / 1000} kHz is preferred. Resample if the master is ${+P.sampleRate / 1000} kHz.` : `Resample audio to ${+P.sampleRate / 1000} kHz.`);
     const chOk = a.channels === +P.channels;
     add('Audio', 'Channels', `${P.channels} (stereo)`, a.channels != null ? String(a.channels) : 'Unknown', chOk ? 'pass' : 'fail', chOk ? '' : 'Deliver a 2-channel stereo mix (no mono, no 5.1).');
     if (deepOk && d.loudness != null) {
       const lo = +P.loudTarget - +P.loudTol, hi = +P.loudTarget + +P.loudTol;
       const ok = d.loudness >= lo && d.loudness <= hi;
       add('Audio', 'Loudness', `${P.loudTarget} LKFS ±${P.loudTol}`, `${f1(d.loudness)} LKFS`, ok ? 'pass' : 'warn',
-        ok ? '' : `Mix is ${d.loudness > hi ? 'too loud' : 'too quiet'}. Normalize to ${P.loudTarget} LKFS (ITU BS.1770).`);
+        ok ? '' : `Mix is ${d.loudness > hi ? 'too loud' : 'too quiet'}. Normalize to ${P.loudTarget} LKFS (ITU BS.1770).`, [],
+        pubNote(P, Q => num(Q.loudTarget) == null ? null : [num(Q.loudTarget), num(Q.loudTol) ?? 2], (Q, [t, tol]) => d.loudness >= t - tol && d.loudness <= t + tol, ([t, tol]) => `${t} ±${tol}`));
     } else add('Audio', 'Loudness', `${P.loudTarget} LKFS ±${P.loudTol}`, 'Not measured', 'skip');
     if (deepOk && d.truePeak != null) {
       const max = num(P.tpMax), min = num(P.tpMin);
       const hot = max != null && d.truePeak > max, low = min != null && d.truePeak < min;
       add('Audio', 'True peak', min != null ? `${min} to ${max} dBTP` : `${max} dBTP max`, `${f1(d.truePeak)} dBTP`, hot || low ? 'warn' : 'pass',
-        hot ? `Peaks are too hot. Limit true peak to ${max} dBTP.` : low ? `Peaks are below the ${min} dBTP floor; check the mix level.` : '');
+        hot ? `Peaks are too hot. Limit true peak to ${max} dBTP.` : low ? `Peaks are below the ${min} dBTP floor; check the mix level.` : '', [],
+        pubNote(P, Q => num(Q.tpMax), (Q, t) => d.truePeak <= t, t => `≤ ${t} dBTP`));
     } else add('Audio', 'True peak', `${P.tpMax} dBTP max`, 'Not measured', 'skip');
     if (deepOk) {
       const longest = d.silences.reduce((x, s) => Math.max(x, s.e - s.s), 0);
@@ -561,7 +602,20 @@ const RANK = { pass: 0, warn: 1, fail: 2 };
 const worst = arr => arr.reduce((a, b) => (RANK[b] > RANK[a] ? b : a), 'pass');
 const OVERALL_LBL = { pass: 'Pass', warn: 'Warnings', fail: 'Fail' };
 const ICON = { pass: '✓', warn: '⚠', fail: '✗' };
-const STATUS_LBL = { pass: '✅ Pass', warn: '⚠️ Warn', fail: '❌ Fail', na: 'n/a', skip: 'Not measured' };
+const STATUS_LBL = { pass: '✅ Meets', warn: '⚠️ Outside rec.', fail: '❌ Does not meet', na: 'n/a', skip: 'Not measured' };
+// Three levels, like Innovid: requirement (fail) blocks trafficking, recommendation (warn) is advice.
+function verdictBanner(R) {
+  const line = (P, r, multi) => {
+    const f = r.checks.filter(c => c.status === 'fail').length, w = r.checks.filter(c => c.status === 'warn').length;
+    const who = multi ? `<b>${esc(P.name)}:</b> ` : '';
+    if (f) return `<div class="vb fail">${who}❌ ${f} requirement issue${f === 1 ? '' : 's'}${w ? `, ${w} outside recommendation` : ''}. Fix the requirement issues before trafficking.</div>`;
+    if (w) return `<div class="vb warn">${who}⚠️ ${w} outside recommendation. Can still be trafficked; publisher transcoding usually corrects these, but review them first.</div>`;
+    return `<div class="vb pass">${who}✅ Meets every requirement and recommendation.</div>`;
+  };
+  const multi = R.per.length > 1;
+  return `<div class="verdict">${R.per.map(({ P, r }) => line(P, r, multi)).join('')}<div class="small muted vlegend">✅ Meets · ⚠️ Outside recommendation (warning) · ❌ Does not meet requirements · ℹ️ Publisher note</div></div>`;
+}
+const noteHtml = n => n ? `<div class="pnote">ℹ️ ${esc(n)}</div>` : '';
 const checkKey = c => c.group + '|' + c.label;
 // One evaluation per publisher that's showing. overall = the worst of them.
 function resultOf(it) {
@@ -632,7 +686,7 @@ function render() {
         const P = r.per[0].P;
         const rows = r.per[0].r.checks.map(c => {
           const gr = c.group !== g ? `<tr class="grp"><td colspan="5">${c.group}</td></tr>` : ''; g = c.group;
-          return `${gr}<tr><td>${esc(c.label)}</td><td>${esc(c.expected)}</td><td>${esc(c.actual)}${stills(c.imgs)}</td><td class="st ${c.status}">${STATUS_LBL[c.status]}</td><td class="fix">${esc(c.fix)}</td></tr>`;
+          return `${gr}<tr><td>${esc(c.label)}</td><td>${esc(c.expected)}</td><td>${esc(c.actual)}${stills(c.imgs)}${noteHtml(c.note)}</td><td class="st ${c.status}">${STATUS_LBL[c.status]}</td><td class="fix">${esc(c.fix)}</td></tr>`;
         }).join('');
         table = `<table><thead><tr><th>Check</th><th>Spec (${esc(P.name)})</th><th>Found</th><th>Result</th><th>Fix for creative</th></tr></thead><tbody>${rows}</tbody></table>`;
       } else {
@@ -649,7 +703,7 @@ function render() {
       const player = it.file
         ? `<div class="player"><video controls preload="metadata" playsinline src="${playerUrl(it)}"></video><div class="perr small muted">This browser can't show the picture for this file's codec (common with ProRes MOV; Safari on a Mac usually can). The checks below still ran; use the frame grabs to review.</div></div>`
         : `<div class="player"><img src="${it.m.thumb || ''}" alt=""><div class="small muted">Preview isn't available for demo results. Drop a real file to watch it here.</div></div>`;
-      body = `${player}${table}
+      body = `${player}${verdictBanner(r)}${table}
         <div class="dactions"><button class="btn" data-copy="${it.id}">Copy issues for creative team</button>
         <span class="small muted">${esc(it.m.containerRaw || '')}</span></div>`;
     }

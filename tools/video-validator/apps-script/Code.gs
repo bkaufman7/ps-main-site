@@ -11,8 +11,8 @@
  */
 
 const SPEC_FIELDS = [
-  'maxSizeMB', 'recSizeMB', 'durations', 'durTol', 'width', 'height', 'altRes', 'fps', 'minVideoMbps', 'requireCBR',
-  'audioCodecs', 'minAudioKbps', 'bitDepths', 'sampleRate', 'channels', 'maxAudioStreams',
+  'maxSizeMB', 'recSizeMB', 'durations', 'durTol', 'width', 'height', 'altRes', 'fps', 'fpsRangeMin', 'fpsRangeMax', 'minVideoMbps', 'requireCBR',
+  'audioCodecs', 'minAudioKbps', 'bitDepths', 'sampleRate', 'sampleRatesWarn', 'channels', 'maxAudioStreams',
   'loudTarget', 'loudTol', 'tpMax', 'tpMin', 'maxSilence', 'maxEdgeBlack', 'slateMin', 'endCardMax', 'barsPct', 'interlacePct',
 ];
 const HEADERS = ['id', 'publisher', 'status'].concat(SPEC_FIELDS, ['spec_source', 'notes', 'updated_by', 'updated_at']);
@@ -20,9 +20,10 @@ const SPECS = 'Specs', HISTORY = 'History';
 
 const HULU = {
   maxSizeMB: 1024, recSizeMB: 200, durations: '15,30,60', durTol: 0.5, width: 1920, height: 1080, altRes: '', fps: '23.976,25,29.97',
-  minVideoMbps: 15, requireCBR: 1, audioCodecs: 'PCM,AAC', minAudioKbps: 192, bitDepths: '16,24', sampleRate: 48000, channels: 2,
-  maxAudioStreams: 1, loudTarget: -24, loudTol: 2, tpMax: -6, tpMin: -9, maxSilence: 1.5, maxEdgeBlack: 0.5, slateMin: 1,
-  endCardMax: 10, barsPct: 1, interlacePct: 25,
+  fpsRangeMin: 23.976, fpsRangeMax: 30, minVideoMbps: 15, requireCBR: 1, audioCodecs: 'PCM,AAC', minAudioKbps: 192, bitDepths: '16,24',
+  sampleRate: 48000, sampleRatesWarn: '44100', channels: 2,
+  maxAudioStreams: 1, loudTarget: -24, loudTol: 2, tpMax: -6, tpMin: '', maxSilence: 1.5, maxEdgeBlack: 0.5, slateMin: 1,
+  endCardMax: 10, barsPct: 1, interlacePct: 90,
 };
 const INNOVID_URL = 'https://help.innovid.com/hc/en-us/articles/360010487857-Understanding-Innovid-Video-Specs';
 
@@ -64,13 +65,7 @@ function setup() {
     sh.appendRow(HEADERS);
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
-  } else {
-    // Add any spec column a newer version of this script introduced (e.g. altRes) to an existing sheet.
-    const have = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
-    HEADERS.filter(h => have.indexOf(h) < 0).forEach(h => {
-      sh.getRange(1, sh.getLastColumn() + 1).setValue(h).setFontWeight('bold');
-    });
-  }
+  } else ensureHeaders_(sh);
   const cols = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]; // write by the sheet's real column order
   const existing = readRows_().map(r => r.id);
   const now = new Date();
@@ -133,6 +128,7 @@ function save_(body) {
   lock.waitLock(20000);
   try {
     const sh = SpreadsheetApp.getActive().getSheetByName(SPECS);
+    ensureHeaders_(sh);
     const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
     const id = prof.id && prof.id !== 'new' ? String(prof.id) : slug_(pub);
     const data = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, headers.length).getValues() : [];
@@ -176,6 +172,13 @@ function fetchSpecPage_(url) {
 }
 
 /* ---------------- Helpers ---------------- */
+// Add any spec column a newer version of this script introduced (e.g. altRes, fpsRangeMin) to an existing sheet.
+function ensureHeaders_(sh) {
+  const have = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0];
+  HEADERS.filter(h => have.indexOf(h) < 0).forEach(h => {
+    sh.getRange(1, sh.getLastColumn() + 1).setValue(h).setFontWeight('bold');
+  });
+}
 function readRows_() {
   const sh = SpreadsheetApp.getActive().getSheetByName(SPECS);
   if (!sh || sh.getLastRow() < 2) return [];

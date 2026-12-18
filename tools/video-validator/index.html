@@ -156,6 +156,11 @@ th.pub { min-width: 130px; }
 .tscroll { overflow-x: auto; }
 #specPub input { border: 1px solid var(--ring-strong); background: var(--page); border-radius: 6px; padding: 5px 7px; width: 260px; }
 .pausetoggle { display: flex; align-items: center; gap: 6px; margin: 10px 2px 0; cursor: pointer; }
+.verdict { margin: 0 0 10px; display: grid; gap: 4px; }
+.vb { padding: 8px 12px; border-radius: 8px; font-size: 13px; }
+.vb.fail { background: var(--bad-wash); color: var(--bad-ink); } .vb.warn { background: var(--warn-wash); color: var(--warn-ink); } .vb.pass { background: var(--good-wash); color: var(--good-ink); }
+.vlegend { margin-top: 2px; }
+.pnote { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
 .empty { text-align: center; padding: 30px; color: var(--muted); }
 footer { max-width: 1240px; margin: 24px auto 40px; padding: 0 20px; color: var(--muted); font-size: 12px; }
 @media (max-width: 720px) {
